@@ -1,26 +1,54 @@
 import SpriteKit
 
-/// The player character, standing at the front of the room.
+/// The player character, standing at the front of the room. The crown sets them apart from
+/// the Kyosanim, who also wear black.
 final class HeadSabumNode: SKNode {
+    static let bodySize = CGSize(width: 20, height: 28)
+
     private let figure = SKNode()
 
     override init() {
         super.init()
         addChild(figure)
 
-        let size = CGSize(width: 40, height: 26)
-        let trim = SKSpriteNode(color: .systemYellow, size: CGSize(width: size.width + 4, height: size.height + 4))
-        figure.addChild(trim)
+        let size = Self.bodySize
+        let outline = SKSpriteNode(color: .white, size: CGSize(width: size.width + 2, height: size.height + 2))
+        figure.addChild(outline)
         let body = SKSpriteNode(color: UIColor(named: "BeltBlack") ?? .black, size: size)
         body.zPosition = 1
         figure.addChild(body)
-        let head = SKSpriteNode(color: .lightGray, size: CGSize(width: 14, height: 12))
+        let head = SKSpriteNode(color: .lightGray, size: CGSize(width: 10, height: 8))
+        head.position = CGPoint(x: 0, y: size.height / 2 - 6)
         head.zPosition = 2
         figure.addChild(head)
+
+        let crown = Self.makeCrown()
+        crown.position = CGPoint(x: 0, y: size.height / 2 + 3)
+        crown.zPosition = 3
+        figure.addChild(crown)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// A band with three points, its origin at the bottom center.
+    private static func makeCrown() -> SKNode {
+        let gold = UIColor(red: 1, green: 0.84, blue: 0, alpha: 1)
+        let crown = SKNode()
+        let blocks = [
+            CGRect(x: -7, y: 0, width: 14, height: 4),
+            CGRect(x: -7, y: 4, width: 2, height: 3),
+            CGRect(x: -1, y: 4, width: 2, height: 4),
+            CGRect(x: 5, y: 4, width: 2, height: 3)
+        ]
+        for block in blocks {
+            let sprite = SKSpriteNode(color: gold, size: block.size)
+            sprite.anchorPoint = .zero
+            sprite.position = block.origin
+            crown.addChild(sprite)
+        }
+        return crown
+    }
 
     func giveOrder() {
         figure.removeAllActions()

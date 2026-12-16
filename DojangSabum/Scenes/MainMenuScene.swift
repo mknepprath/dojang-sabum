@@ -33,6 +33,7 @@ final class MainMenuScene: SKScene {
         for (index, belt) in belts.enumerated() {
             let student = StudentNode(student: Student(name: "", belt: belt))
             student.position = CGPoint(x: (CGFloat(index) - CGFloat(belts.count - 1) / 2) * spacing, y: 30)
+            student.setScale(1.5)
             content.addChild(student)
         }
 

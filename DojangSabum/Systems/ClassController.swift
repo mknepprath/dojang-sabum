@@ -142,10 +142,7 @@ final class ClassController: ObservableObject {
         }
     }
 
-    /// Frame callback from the scene.
-    func update(deltaTime: TimeInterval) { tick(deltaTime: deltaTime) }
-
-    /// Banks elapsed time and runs the simulation in fixed steps.
+    /// Frame callback from the scene. Banks elapsed time and runs the simulation in fixed steps.
     func tick(deltaTime: TimeInterval) {
         guard state == .running else { return }
         pendingTime += deltaTime
@@ -435,7 +432,7 @@ final class ClassController: ObservableObject {
 }
 
 extension ClassController {
-    /// Placeholder roster covering every belt, archetype and personality.
+    /// Placeholder roster covering every belt and archetype.
     static func sample() -> ClassController {
         // TODO: Load rosters from save data and stage definitions from data files.
         let groups: [(String, Kyosanim.Personality, [Student])] = [
@@ -443,33 +440,19 @@ extension ClassController {
                 Student(name: "Mina", belt: .white, archetype: .littleKid),
                 Student(name: "Theo", belt: .white, archetype: .littleKid),
                 Student(name: "June", belt: .yellow, archetype: .awkward),
-                Student(name: "Omar", belt: .white),
-                Student(name: "Iris", belt: .yellow),
-                Student(name: "Cole", belt: .white)
+                Student(name: "Omar", belt: .white)
             ]),
             ("Lee", .strict, [
                 Student(name: "Rafi", belt: .green, archetype: .classClown),
                 Student(name: "Nora", belt: .yellow, archetype: .teachersPet),
-                Student(name: "Eli", belt: .yellow),
-                Student(name: "Sana", belt: .green),
-                Student(name: "Hugo", belt: .yellow),
-                Student(name: "Wren", belt: .green)
-            ]),
-            ("Choi", .byTheBook, [
-                Student(name: "Lena", belt: .green),
-                Student(name: "Ravi", belt: .blue),
-                Student(name: "Tess", belt: .green),
-                Student(name: "Amir", belt: .blue),
-                Student(name: "Faye", belt: .green),
-                Student(name: "Noel", belt: .blue)
+                Student(name: "Eli", belt: .yellow, archetype: .awkward),
+                Student(name: "Sana", belt: .green)
             ]),
             ("Kang", .competitor, [
                 Student(name: "Yuna", belt: .blue, archetype: .shiningstar),
-                Student(name: "Dean", belt: .red),
-                Student(name: "Cleo", belt: .blue),
-                Student(name: "Marc", belt: .red),
-                Student(name: "Vera", belt: .red),
-                Student(name: "Finn", belt: .blue)
+                Student(name: "Dean", belt: .red, archetype: .shiningstar),
+                Student(name: "Cleo", belt: .blue, archetype: .classClown),
+                Student(name: "Marc", belt: .red)
             ])
         ]
         return ClassController(

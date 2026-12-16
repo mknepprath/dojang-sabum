@@ -1,19 +1,29 @@
 import SpriteKit
 
-/// Top-down dojang floor: mat tiles, formation lines and a spot for every student.
+/// Top-down dojang floor: a maroon mat, the formation grid and a spot for every student.
 ///
 /// The front of the room is at the top. Each Kyosanim's group is a block of columns, with
 /// the Kyosanim standing between the front line and their first row.
+///
+/// Everything is an axis-aligned sprite on whole points, which keeps edges hard: sprites
+/// are not antialiased the way stroked shapes are.
 final class DojangFloorNode: SKNode {
     private let markings = SKNode()
-    private let columnsPerGroup = 2
+    private let bags = SKNode()
+
+    /// Kicking bags stand along the back wall during bag work.
+    var showsBags = false {
+        didSet { bags.isHidden = !showsBags }
+    }
 
     private(set) var floorSize: CGSize = .zero
     private var groupSizes: [Int] = []
 
-    private let frontMargin: CGFloat = 34
-    private let kyosanimRowHeight: CGFloat = 52
+    private let frontMargin: CGFloat = 52
+    private let kyosanimRowHeight: CGFloat = 56
     private let backMargin: CGFloat = 12
+    private let maximumColumnSpacing: CGFloat = 64
+    private let maximumRowSpacing: CGFloat = 96
 
     private var matColor: UIColor { UIColor(named: "FloorMat") ?? .brown }
     private var lineColor: UIColor { UIColor(named: "FloorLine") ?? .white }
@@ -21,6 +31,8 @@ final class DojangFloorNode: SKNode {
     override init() {
         super.init()
         addChild(markings)
+        bags.isHidden = true
+        addChild(bags)
     }
 
     @available(*, unavailable)
@@ -31,49 +43,69 @@ final class DojangFloorNode: SKNode {
         self.groupSizes = groupSizes
         markings.removeAllChildren()
         drawMats()
-        drawFormationLines()
+        drawFormationGrid()
         drawSpots()
-        // TODO: Replace the rectangles with a tile map once floor art exists, and add
-        // kicking bags along the back wall for bag work.
+        drawBags()
     }
 
     // MARK: - Positions, in this node's coordinates
 
+    /// Below the middle of the front strip, leaving room for the crown.
     var headSabumPosition: CGPoint {
-        CGPoint(x: 0, y: floorSize.height / 2 - frontMargin / 2 - 2)
+        CGPoint(x: 0, y: (floorSize.height / 2 - frontMargin / 2 - 5).rounded())
     }
 
     func kyosanimPosition(group: Int) -> CGPoint {
-        CGPoint(x: groupCenterX(group), y: frontLineY - kyosanimRowHeight / 2)
+        CGPoint(x: groupCenterX(group).rounded(), y: (frontLineY - kyosanimRowHeight / 2).rounded())
     }
 
     func studentPosition(group: Int, slot: Int) -> CGPoint {
-        let column = CGFloat(slot % columnsPerGroup)
-        let offset = (column - CGFloat(columnsPerGroup - 1) / 2) * columnSpacing
-        return CGPoint(x: groupCenterX(group) + offset, y: rowY(slot / columnsPerGroup))
+        CGPoint(
+            x: columnX(Formation.column(of: slot), group: group).rounded(),
+            y: rowY(Formation.row(of: slot)).rounded()
+        )
+    }
+
+    /// A place at the back edge of the mat to sit out. Each row sits further from the middle
+    /// of its group, so students from one column do not land on each other.
+    func sidelinePosition(group: Int, slot: Int) -> CGPoint {
+        let column = Formation.column(of: slot)
+        let outward: CGFloat = column < Formation.columnsPerGroup / 2 ? -1 : 1
+        return CGPoint(
+            x: (columnX(column, group: group) + outward * 18 * CGFloat(Formation.row(of: slot))).rounded(),
+            y: (matRect.minY + StudentNode.bodySize.height / 2 + 8).rounded()
+        )
     }
 
     // MARK: - Geometry
 
-    private var rowCount: Int {
-        let largest = groupSizes.max() ?? 0
-        return max((largest + columnsPerGroup - 1) / columnsPerGroup, 1)
+    private var matRect: CGRect {
+        CGRect(x: -floorSize.width / 2, y: -floorSize.height / 2, width: floorSize.width, height: floorSize.height)
     }
+
+    private var rowCount: Int { Formation.row(of: max((groupSizes.max() ?? 0) - 1, 0)) + 1 }
 
     private var groupWidth: CGFloat { floorSize.width / CGFloat(max(groupSizes.count, 1)) }
 
-    private var columnSpacing: CGFloat { min(groupWidth / CGFloat(columnsPerGroup), 64) }
+    /// Tighter than an even split, so the gap between groups is wider than within one.
+    private var columnSpacing: CGFloat {
+        min(groupWidth / CGFloat(Formation.columnsPerGroup) * 0.85, maximumColumnSpacing)
+    }
 
-    private var frontLineY: CGFloat { floorSize.height / 2 - frontMargin }
+    private var frontLineY: CGFloat { matRect.maxY - frontMargin }
 
     private var formationTop: CGFloat { frontLineY - kyosanimRowHeight }
 
     private var rowSpacing: CGFloat {
-        (formationTop + floorSize.height / 2 - backMargin) / CGFloat(rowCount)
+        min((formationTop - matRect.minY - backMargin) / CGFloat(rowCount), maximumRowSpacing)
     }
 
     private func groupCenterX(_ group: Int) -> CGFloat {
-        -floorSize.width / 2 + groupWidth * (CGFloat(group) + 0.5)
+        matRect.minX + groupWidth * (CGFloat(group) + 0.5)
+    }
+
+    private func columnX(_ column: Int, group: Int) -> CGFloat {
+        groupCenterX(group) + (CGFloat(column) - CGFloat(Formation.columnsPerGroup - 1) / 2) * columnSpacing
     }
 
     private func rowY(_ row: Int) -> CGFloat {
@@ -83,8 +115,8 @@ final class DojangFloorNode: SKNode {
     // MARK: - Drawing
 
     private func drawMats() {
+        // Not rounded like the markings, so no gap shows at the edges of an odd-sized frame.
         let base = SKSpriteNode(color: matColor, size: floorSize)
-        base.zPosition = 0
         markings.addChild(base)
 
         let tile: CGFloat = 40
@@ -92,50 +124,79 @@ final class DojangFloorNode: SKNode {
         let rows = Int((floorSize.height / tile).rounded(.up))
         for row in 0..<rows {
             for column in 0..<columns where (row + column).isMultiple(of: 2) {
-                let origin = CGPoint(x: CGFloat(column) * tile, y: CGFloat(row) * tile)
-                let width = min(tile, floorSize.width - origin.x)
-                let height = min(tile, floorSize.height - origin.y)
-                let mat = SKSpriteNode(color: .black.withAlphaComponent(0.06), size: CGSize(width: width, height: height))
-                mat.anchorPoint = .zero
-                mat.position = CGPoint(x: origin.x - floorSize.width / 2, y: origin.y - floorSize.height / 2)
-                mat.zPosition = 1
-                markings.addChild(mat)
+                let mat = CGRect(
+                    x: matRect.minX + CGFloat(column) * tile,
+                    y: matRect.minY + CGFloat(row) * tile,
+                    width: tile,
+                    height: tile
+                )
+                addRect(mat.intersection(matRect), color: .black.withAlphaComponent(0.1), zPosition: 1)
             }
         }
     }
 
-    private func drawFormationLines() {
-        addLine(size: CGSize(width: floorSize.width, height: 3), at: CGPoint(x: 0, y: frontLineY), alpha: 0.9)
+    private func drawFormationGrid() {
         for row in 0..<rowCount {
-            addLine(size: CGSize(width: floorSize.width, height: 1), at: CGPoint(x: 0, y: rowY(row)), alpha: 0.3)
+            addRow(at: rowY(row), thickness: 1, alpha: 0.35)
         }
-        let height = frontLineY + floorSize.height / 2
+        for group in groupSizes.indices {
+            for column in 0..<Formation.columnsPerGroup {
+                addColumn(at: columnX(column, group: group), thickness: 1, alpha: 0.35)
+            }
+        }
+        // Heavier lines separate the groups, and the students from the front of the room.
         for group in groupSizes.indices.dropFirst() {
-            let x = -floorSize.width / 2 + groupWidth * CGFloat(group)
-            addLine(
-                size: CGSize(width: 2, height: height),
-                at: CGPoint(x: x, y: frontLineY - height / 2),
-                alpha: 0.45
-            )
+            addColumn(at: matRect.minX + groupWidth * CGFloat(group), thickness: 2, alpha: 0.6)
         }
+        addRow(at: frontLineY, thickness: 3, alpha: 0.9)
     }
 
     private func drawSpots() {
         for (group, count) in groupSizes.enumerated() {
             for slot in 0..<count {
-                let spot = SKSpriteNode(color: lineColor.withAlphaComponent(0.35), size: CGSize(width: 30, height: 4))
                 let position = studentPosition(group: group, slot: slot)
-                spot.position = CGPoint(x: position.x, y: position.y - 18)
-                spot.zPosition = 3
-                markings.addChild(spot)
+                let spot = CGRect(x: position.x - 12, y: position.y - 20, width: 24, height: 3)
+                addRect(spot, color: lineColor.withAlphaComponent(0.5), zPosition: 3)
             }
         }
     }
 
-    private func addLine(size: CGSize, at position: CGPoint, alpha: CGFloat) {
-        let line = SKSpriteNode(color: lineColor.withAlphaComponent(alpha), size: size)
-        line.position = position
-        line.zPosition = 2
-        markings.addChild(line)
+    /// One bag behind the middle of each group and one between neighboring groups.
+    private func drawBags() {
+        bags.removeAllChildren()
+        let leather = UIColor(red: 0.55, green: 0.35, blue: 0.2, alpha: 1)
+        let centers = groupSizes.indices.map(groupCenterX)
+            + groupSizes.indices.dropFirst().map { matRect.minX + groupWidth * CGFloat($0) }
+        for x in centers {
+            let bag = SKSpriteNode(color: .black, size: CGSize(width: 14, height: 10))
+            bag.position = CGPoint(x: x.rounded(), y: (matRect.minY + 6).rounded())
+            bag.zPosition = 4
+            let top = SKSpriteNode(color: leather, size: CGSize(width: 12, height: 8))
+            top.zPosition = 1
+            bag.addChild(top)
+            let strap = SKSpriteNode(color: lineColor, size: CGSize(width: 12, height: 2))
+            strap.zPosition = 2
+            bag.addChild(strap)
+            bags.addChild(bag)
+        }
+    }
+
+    private func addRow(at y: CGFloat, thickness: CGFloat, alpha: CGFloat) {
+        let line = CGRect(x: matRect.minX, y: y, width: floorSize.width, height: thickness)
+        addRect(line, color: lineColor.withAlphaComponent(alpha), zPosition: 2)
+    }
+
+    /// Runs from the front line to the back wall.
+    private func addColumn(at x: CGFloat, thickness: CGFloat, alpha: CGFloat) {
+        let line = CGRect(x: x, y: matRect.minY, width: thickness, height: frontLineY - matRect.minY)
+        addRect(line, color: lineColor.withAlphaComponent(alpha), zPosition: 2)
+    }
+
+    private func addRect(_ rect: CGRect, color: UIColor, zPosition: CGFloat) {
+        let sprite = SKSpriteNode(color: color, size: rect.size)
+        sprite.anchorPoint = .zero
+        sprite.position = CGPoint(x: rect.minX.rounded(), y: rect.minY.rounded())
+        sprite.zPosition = zPosition
+        markings.addChild(sprite)
     }
 }
