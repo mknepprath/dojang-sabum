@@ -23,6 +23,7 @@
 		5ED0F97D9A8F7C1656DEB35E /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F982AECEB61EEEDCF9D9B02F /* GameViewController.swift */; };
 		6991CBF1B008EDBA6226909E /* DisciplineSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8AAF6806012D66871C1DB9 /* DisciplineSystem.swift */; };
 		844C5FD83D260785324373EC /* HeadSabumNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */; };
+		ADB233870C4085324ADEF3B6 /* Formation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C61933A3FB4828398DE5EA1C /* Formation.swift */; };
 		D3404930BB7994C7CD9807F1 /* CommandPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC86EBEABA1B82EC0822B064 /* CommandPanelView.swift */; };
 		D500D683FC57AF8D2C073248 /* MoraleSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED35DC3438B6573D4ED3C2 /* MoraleSystem.swift */; };
 		D8FB64A8DD59664E9A4377BE /* MainMenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8124584E2B9228205D931AD /* MainMenuScene.swift */; };
@@ -50,6 +51,7 @@
 		BC86EBEABA1B82EC0822B064 /* CommandPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPanelView.swift; sourceTree = "<group>"; };
 		BFED35DC3438B6573D4ED3C2 /* MoraleSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoraleSystem.swift; sourceTree = "<group>"; };
 		C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadSabumNode.swift; sourceTree = "<group>"; };
+		C61933A3FB4828398DE5EA1C /* Formation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formation.swift; sourceTree = "<group>"; };
 		D1AAAA012E5967BAE8D493FE /* DojangSabum.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DojangSabum.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8124584E2B9228205D931AD /* MainMenuScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuScene.swift; sourceTree = "<group>"; };
 		E386968B6159A0E7B84257A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -110,6 +112,7 @@
 				BA39758F8AABB2508D16CF19 /* ClassPhase.swift */,
 				4B338CF8BFDCF988B9E92C46 /* Command.swift */,
 				1CCFC983F97579D21F830A29 /* DisciplineAction.swift */,
+				C61933A3FB4828398DE5EA1C /* Formation.swift */,
 				45F18E0B51AE1C3D3E33DBEE /* Kyosanim.swift */,
 				4792BC248B765D93685B2068 /* Student.swift */,
 			);
@@ -233,6 +236,7 @@
 				6991CBF1B008EDBA6226909E /* DisciplineSystem.swift in Sources */,
 				2952373F96F1944DF8F17CCA /* DojangFloorNode.swift in Sources */,
 				0B501E1E52755C403F027524 /* DojangSabumApp.swift in Sources */,
+				ADB233870C4085324ADEF3B6 /* Formation.swift in Sources */,
 				5ED0F97D9A8F7C1656DEB35E /* GameViewController.swift in Sources */,
 				844C5FD83D260785324373EC /* HeadSabumNode.swift in Sources */,
 				474B8D44989171B818369821 /* Kyosanim.swift in Sources */,

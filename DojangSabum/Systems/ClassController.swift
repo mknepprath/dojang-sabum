@@ -40,12 +40,12 @@ final class ClassController: ObservableObject {
     @Published private(set) var kyosanim: [Kyosanim]
     @Published private(set) var feedback = "Line up to begin"
     @Published private(set) var lastCalled: CalledCommand?
-    @Published var selectedTarget: Command.Target = .everyone
+    @Published var selectedTarget: CommandTarget = .everyone
     @Published var selectedStudentID: Student.ID?
 
     private(set) var commandSystem = CommandSystem()
     private(set) var disciplineSystem = DisciplineSystem()
-    let moraleSystem = MoraleSystem()
+    private(set) var moraleSystem = MoraleSystem()
 
     private let startingSkill: [Student.ID: Double]
     private var phaseDurations: [ClassPhase: TimeInterval] = [:]
@@ -61,10 +61,7 @@ final class ClassController: ObservableObject {
     private var pendingTime: TimeInterval = 0
 
     // Untested starting values.
-    private let restlessLossPerSecond = 0.01
     private let faultChangePerSecond = 0.05
-    /// Seconds before a student who was just corrected can slip again.
-    private let settledTime: TimeInterval = 10
 
     init(students: [Student], kyosanim: [Kyosanim]) {
         self.students = students
@@ -76,7 +73,7 @@ final class ClassController: ObservableObject {
         ClassPhase.allCases.map(\.targetDuration).reduce(0, +)
     }
 
-    var classMorale: Double { moraleSystem.groupMorale(of: students) }
+    var classMorale: Double { moraleSystem.averageMorale(of: students) }
 
     var nextPhase: ClassPhase? {
         let phases = ClassPhase.allCases
@@ -101,6 +98,7 @@ final class ClassController: ObservableObject {
     func start() {
         guard state == .notStarted else { return }
         students = students.map { $0.startingNewClass() }
+        trackMorale()
         feedback = phase.displayName
         state = .running
     }
@@ -161,47 +159,48 @@ final class ClassController: ObservableObject {
         classTime += deltaTime
         phaseTime += deltaTime
 
-        var updated = students
+        var updated: [Student.ID: Student] = [:]
         var breakthroughs: [String] = []
-        for index in updated.indices {
-            guard let teacher = kyosanim(teaching: updated[index].id) else { continue }
-            let idle = commandSystem.idleTime(for: teacher.id, at: classTime)
-            updated[index].readyIn = max(updated[index].readyIn - deltaTime, 0)
-            updated[index].leniency = max(updated[index].leniency - deltaTime, 0)
-            if updated[index].isReady, let kind = updated[index].currentCommand {
-                updated[index].currentCommand = nil
-                if complete(kind, by: &updated[index], under: teacher.personality) {
-                    breakthroughs.append(updated[index].name)
-                }
-            }
-            moraleSystem.update(
-                &updated[index],
-                under: teacher.personality,
-                idleTime: idle,
-                deltaTime: deltaTime
-            )
-            if phaseTime > phase.overtimeStart {
-                let loss = restlessLossPerSecond * teacher.personality.moraleLossMultiplier
-                updated[index].adjustMorale(by: -loss * deltaTime)
-            }
-            updateFault(of: &updated[index], idleTime: idle, deltaTime: deltaTime)
-            if let fault = updated[index].fault, updated[index].leniency <= 0,
-               updated[index].faultSeverity >= teacher.personality.disciplineThreshold(for: fault) {
-                disciplineSystem.notice(updated[index], by: teacher)
-            }
-        }
-        students = updated
-        for name in breakthroughs { celebrate(name) }
-
         for teacher in kyosanim {
-            commandSystem.updateWindow(for: teacher.id, students: students(in: teacher), at: classTime)
+            var group = students(in: teacher)
+            let mood = MoraleSystem.Group(personality: teacher.personality, students: group)
+            let idle = commandSystem.idleTime(for: teacher.id, at: classTime)
+            for index in group.indices {
+                group[index].readyIn = max(group[index].readyIn - deltaTime, 0)
+                group[index].leniency = max(group[index].leniency - deltaTime, 0)
+                if group[index].isReady, let kind = group[index].currentCommand {
+                    group[index].currentCommand = nil
+                    if complete(kind, by: &group[index], under: teacher.personality) {
+                        breakthroughs.append(group[index].name)
+                    }
+                }
+                moraleSystem.update(
+                    &group[index],
+                    in: mood,
+                    idleTime: idle,
+                    isOvertime: phaseTime > phase.overtimeStart,
+                    deltaTime: deltaTime
+                )
+                updateFault(of: &group[index], idleTime: idle, deltaTime: deltaTime)
+            }
+            moraleSystem.applyClownInfluence(among: &group, in: mood, deltaTime: deltaTime)
+            let reached = disciplineSystem.spreadMisbehavior(among: group, under: teacher)
+            for index in group.indices {
+                if reached.contains(group[index].id) { group[index].commit(.misbehavior, severity: 0.1) }
+                disciplineSystem.notice(group[index], by: teacher)
+                updated[group[index].id] = group[index]
+            }
+            commandSystem.updateWindow(for: teacher.id, students: group, at: classTime)
         }
+        students = students.map { updated[$0.id] ?? $0 }
+        for name in breakthroughs { celebrate(name) }
         measure(deltaTime)
 
         let changes = disciplineSystem.update(deltaTime: deltaTime)
         changes.started.forEach(beginDiscipline)
         changes.finished.forEach(endDiscipline)
         refreshKyosanimActions()
+        trackMorale()
 
         if phaseTime >= phase.hardLimit { advancePhase() }
     }
@@ -229,11 +228,23 @@ final class ClassController: ObservableObject {
 
     private func celebrate(_ name: String) {
         feedback = "\(name) finally gets it!"
+        applyToClass(.sawRecognition)
+    }
+
+    private func applyToClass(_ event: MoraleSystem.Event) {
         for teacher in kyosanim {
-            forEachStudent(of: teacher) { student in
-                moraleSystem.apply(.sawRecognition, to: &student, under: teacher.personality)
-            }
+            let mood = mood(of: teacher)
+            forEachStudent(of: teacher) { moraleSystem.apply(event, to: &$0, in: mood) }
         }
+    }
+
+    private func mood(of teacher: Kyosanim) -> MoraleSystem.Group {
+        MoraleSystem.Group(personality: teacher.personality, students: students(in: teacher))
+    }
+
+    private func trackMorale() {
+        let groups = Dictionary(uniqueKeysWithValues: kyosanim.map { ($0.id, students(in: $0)) })
+        moraleSystem.track(groups, at: classTime)
     }
 
     private func updateFault(of student: inout Student, idleTime: TimeInterval, deltaTime: TimeInterval) {
@@ -270,47 +281,28 @@ final class ClassController: ObservableObject {
 
     func issue(_ kind: Command.Kind) {
         guard state == .running, availableCommands.contains(kind) else { return }
-        let addressed = kyosanim.filter {
-            selectedTarget == .everyone || selectedTarget == .kyosanim($0.id)
-        }
-        let ids = addressed.map(\.id)
-        let command = Command(kind: kind, target: selectedTarget, issuedAt: classTime)
-        var timing = commandSystem.timing(of: kind, for: ids, at: classTime)
-        if commandSystem.isMissingSetup(kind) { timing = .early }
-        feedback = "\(kind.title) \(timing.rawValue)"
+        let result = commandSystem.issue(
+            kind,
+            to: selectedTarget,
+            kyosanim: kyosanim,
+            students: students,
+            at: classTime
+        )
+        feedback = result.feedback
 
-        if timing == .early {
-            // An order given before everyone is ready does not start; it only confuses.
-            for teacher in addressed {
-                forEachStudent(of: teacher) { student in
-                    guard !student.isReady else { return }
-                    moraleSystem.apply(.unclearCommand, to: &student, under: teacher.personality)
-                    student.addDrift(0.1, maximum: moraleSystem.maximumDrift)
-                }
-            }
-            commandSystem.recordEarly(command)
-            return
-        }
-
-        for teacher in addressed {
+        for teacher in kyosanim where selectedTarget.includes(teacher.id) {
+            let mood = mood(of: teacher)
             forEachStudent(of: teacher) { student in
-                guard student.activeDiscipline == nil else { return }
-                moraleSystem.apply(
-                    timing == .late ? .commandLate : .commandInWindow,
-                    to: &student,
-                    under: teacher.personality
-                )
-                if kind == .attention { moraleSystem.resetDrift(&student) }
-                student.readyIn = commandSystem.responseTime(of: student, to: kind)
+                moraleSystem.applyCommandEffect(result, to: &student, in: mood)
+                guard result.performingStudentIDs.contains(student.id) else { return }
+                student.readyIn = commandSystem.responseTime(of: student, to: kind, authority: teacher.authority)
                 student.currentCommand = kind
             }
         }
-        commandSystem.record(command, timing: timing, for: ids)
+        guard result.didStart else { return }
         lastCalled = CalledCommand(
-            command: command,
-            studentIDs: addressed.flatMap(\.studentIDs).filter { id in
-                students.first { $0.id == id }?.activeDiscipline == nil
-            }
+            command: result.command,
+            studentIDs: students.map(\.id).filter(result.performingStudentIDs.contains)
         )
         refreshKyosanimActions()
 
@@ -321,40 +313,35 @@ final class ClassController: ObservableObject {
         guard state == .running,
               let teacherIndex = kyosanim.firstIndex(where: { $0.studentIDs.contains(studentID) }),
               let studentIndex = students.firstIndex(where: { $0.id == studentID }) else { return }
-        let personality = kyosanim[teacherIndex].personality
+        let mood = mood(of: kyosanim[teacherIndex])
+        var overruled: DisciplineSystem.Verdict?
 
         switch address {
         case .override:
-            guard let response = disciplineSystem.override(studentID: studentID) else {
+            guard let canceled = disciplineSystem.overrideDiscipline(of: &students[studentIndex]) else {
                 feedback = "Nothing to override"
                 return
             }
-            students[studentIndex].activeDiscipline = nil
-            students[studentIndex].clearFault()
-            students[studentIndex].leniency = settledTime
+            overruled = canceled.verdict
             judgedResponses += 1
-            let verdict = disciplineSystem.judge(response, for: students[studentIndex])
-            if verdict != .fair { fairResponses += 1 }
-            feedback = verdict == .fair ? "Overrode a fair call" : "Good override"
+            if canceled.verdict != .fair { fairResponses += 1 }
+            feedback = canceled.verdict == .fair ? "Overrode a fair call" : "Good override"
         case .escalate:
             // TODO: Settle neighboring students as well, with less effect on each use.
-            _ = disciplineSystem.override(studentID: studentID)
-            students[studentIndex].activeDiscipline = nil
-            students[studentIndex].clearFault()
-            students[studentIndex].leniency = settledTime
+            disciplineSystem.cancelDiscipline(of: &students[studentIndex])
             feedback = "\(students[studentIndex].name) settles down"
         case .recognize:
             // TODO: Scale by whether the student has done something worth recognizing.
-            moraleSystem.apply(.recognized, to: &students[studentIndex], under: personality)
+            moraleSystem.apply(.recognized, to: &students[studentIndex], in: mood)
             forEachStudent(of: kyosanim[teacherIndex]) { classmate in
                 guard classmate.id != studentID else { return }
-                moraleSystem.apply(.sawRecognition, to: &classmate, under: personality)
+                moraleSystem.apply(.sawRecognition, to: &classmate, in: mood)
             }
             feedback = "\(students[studentIndex].name) is recognized"
         }
 
         directAddressCount += 1
-        kyosanim[teacherIndex].loseAuthority(address.authorityCost)
+        commandSystem.chargeAuthority(of: &kyosanim[teacherIndex], for: address, overruled: overruled)
         refreshKyosanimActions()
         selectedStudentID = nil
     }
@@ -365,45 +352,45 @@ final class ClassController: ObservableObject {
 
     // MARK: - Discipline
 
-    private func beginDiscipline(_ response: DisciplineSystem.Response) {
-        guard let index = students.firstIndex(where: { $0.id == response.studentID }),
-              let teacher = kyosanim(teaching: response.studentID) else { return }
-        let verdict = disciplineSystem.judge(response, for: students[index])
+    private func beginDiscipline(_ intent: DisciplineIntent) {
+        guard let index = students.firstIndex(where: { $0.id == intent.studentID }),
+              let teacher = kyosanim(teaching: intent.studentID) else { return }
+        let verdict = disciplineSystem.executeDiscipline(intent, on: &students[index])
         judgedResponses += 1
         if verdict == .fair { fairResponses += 1 }
 
-        students[index].currentCommand = nil
-        students[index].activeDiscipline = response.action
-        students[index].timesDisciplined += 1
-        moraleSystem.apply(.disciplined(response.action), to: &students[index], under: teacher.personality)
-        if verdict == .unfair {
-            forEachStudent(of: teacher) { student in
-                moraleSystem.apply(.unfairPunishment, to: &student, under: teacher.personality)
-            }
-        }
+        var group = students(in: teacher)
+        moraleSystem.applyDisciplineEffect(
+            of: intent.action,
+            verdict: verdict,
+            on: intent.studentID,
+            among: &group,
+            in: mood(of: teacher)
+        )
+        let updated = Dictionary(uniqueKeysWithValues: group.map { ($0.id, $0) })
+        students = students.map { updated[$0.id] ?? $0 }
     }
 
-    private func endDiscipline(_ response: DisciplineSystem.Response) {
-        guard let index = students.firstIndex(where: { $0.id == response.studentID }) else { return }
-        students[index].activeDiscipline = nil
-        students[index].clearFault()
-        students[index].leniency = settledTime
-        students[index].tire(by: response.action.effort)
-        students[index].improveSkill(by: response.action.skillGain)
+    private func endDiscipline(_ intent: DisciplineIntent) {
+        guard let index = students.firstIndex(where: { $0.id == intent.studentID }) else { return }
+        disciplineSystem.finishDiscipline(intent, on: &students[index])
+        if students[index].archetype == .littleKid, intent.action == .redirection {
+            applyToClass(.sawKindnessToLittleKid)
+        }
     }
 
     private func refreshKyosanimActions() {
         var updated = kyosanim
         for index in updated.indices {
             let id = updated[index].id
-            let response = disciplineSystem.responses.first { $0.kyosanimID == id && $0.stage != .noticing }
-            if let response {
-                updated[index].action = response.stage == .signaled
-                    ? .signaling(response.action, studentID: response.studentID)
-                    : .disciplining(response.action, studentID: response.studentID)
+            let intent = disciplineSystem.intents.first { $0.kyosanimID == id && $0.stage != .noticing }
+            if let intent {
+                updated[index].action = intent.stage == .signaled
+                    ? .signaling(intent.action, studentID: intent.studentID)
+                    : .disciplining(intent.action, studentID: intent.studentID)
             } else if let called = lastCalled,
                       classTime - called.command.issuedAt < 2,
-                      called.command.target == .everyone || called.command.target == .kyosanim(id) {
+                      called.command.target.includes(id) {
                 updated[index].action = .calling(called.command.kind)
             } else {
                 updated[index].action = .observing

@@ -22,6 +22,39 @@ struct Kyosanim: Identifiable, Equatable {
             }
         }
 
+        /// How bad a fault must get, 0...1, before this Kyosanim does something about it.
+        func disciplineThreshold(for fault: Student.Fault) -> Double {
+            switch self {
+            case .strict: return 0.2
+            case .encouraging: return 0.6
+            case .byTheBook: return 0.4
+            // Punishes low effort more than mischief.
+            case .competitor: return fault == .misbehavior ? 0.7 : 0.3
+            }
+        }
+
+        /// Scales how readily ignored misbehavior reaches the next student.
+        var misbehaviorSpread: Double {
+            switch self {
+            case .strict: return 0.3
+            case .encouraging: return 1.2
+            case .byTheBook: return 1.0
+            case .competitor: return 1.2
+            }
+        }
+
+        /// Scales the Awkward One's progress toward a breakthrough.
+        var patience: Double {
+            switch self {
+            case .strict: return 0.7
+            case .encouraging: return 1.5
+            case .byTheBook, .competitor: return 1.0
+            }
+        }
+
+        /// Scales how fast drills tire the group.
+        var pace: Double { self == .competitor ? 1.4 : 1.0 }
+
         /// Seconds before this Kyosanim signals a response to a problem.
         var reactionTime: TimeInterval {
             switch self {
@@ -77,14 +110,18 @@ struct Kyosanim: Identifiable, Equatable {
     var personality: Personality
     var studentIDs: [Student.ID]
     var action: Action = .observing
-    /// Hold on the group, 0...1. Drops when the Head Sabum corrects a student over
-    /// this Kyosanim's head.
-    var authority: Double = 1
+    /// Hold on the group, 0...1. Drops when the Head Sabum goes over this Kyosanim's
+    /// head, and does not come back during the class.
+    private(set) var authority: Double = 1
 
     init(id: UUID = UUID(), name: String, personality: Personality, studentIDs: [Student.ID]) {
         self.id = id
         self.name = name
         self.personality = personality
         self.studentIDs = studentIDs
+    }
+
+    mutating func loseAuthority(_ amount: Double) {
+        authority = max(authority - amount, 0)
     }
 }

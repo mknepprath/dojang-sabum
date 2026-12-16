@@ -16,7 +16,7 @@ enum ClassPhase: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Untested starting values, in seconds of real time.
+    /// Seconds of real time.
     var targetDuration: TimeInterval {
         switch self {
         case .warmUp: return 30
@@ -28,19 +28,25 @@ enum ClassPhase: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Skipping one of these lowers execution quality in later phases.
-    var preparesBody: Bool { self == .warmUp || self == .stretching }
+    /// Students get restless past this point.
+    var overtimeStart: TimeInterval { targetDuration * 1.2 }
 
-    /// Orders the palette offers in this phase, besides "Attention".
+    /// The class moves on by itself here, so an unattended class still ends.
+    var hardLimit: TimeInterval { targetDuration * 1.5 }
+
+    /// Leaving a phase before this forfeits the improvement earned in it.
+    var minimumDuration: TimeInterval { targetDuration * 0.5 }
+
+    /// Orders that suit this phase. "Attention" and "Line up" suit all of them.
     var commands: [Command.Kind] {
         switch self {
-        case .warmUp: return [.lineUp, .bow]
-        case .stretching, .patterns: return [.lineUp]
-        case .bagWork: return [.lineUp, .backKickBag]
-        case .sparring: return [.lineUp, .bow, .freeSpar]
-        case .coolDown: return [.lineUp, .bow, .bowOut]
+        case .warmUp: return [.attention, .lineUp, .bow, .jog, .jumpingJacks]
+        case .stretching: return [.attention, .lineUp, .stretch]
+        case .patterns: return [.attention, .lineUp, .poomsae]
+        case .bagWork: return [.attention, .lineUp, .backKickBag]
+        // Back kicks give belts too low to spar something to do.
+        case .sparring: return [.attention, .lineUp, .bow, .freeSpar, .backKickBag]
+        case .coolDown: return [.attention, .lineUp, .bow, .bowOut]
         }
-        // TODO: Add jogging, jumping jack, stretch and poomsae orders once the design
-        // doc's command table names them.
     }
 }

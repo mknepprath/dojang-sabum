@@ -14,7 +14,7 @@ enum DisciplineAction: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Placeholder for the sprite shown above a student while a Kyosanim signals.
+    /// One-letter badge shown above the Kyosanim handling it.
     var floorSymbol: String {
         switch self {
         case .pushups: return "P"
@@ -42,5 +42,8 @@ enum DisciplineAction: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    var skillGain: Double { self == .horseStance ? 0.01 : 0 }
+    var skillGain: Double { self == .horseStance ? 0.003 : 0 }
+
+    /// Tiredness added by carrying it out.
+    var effort: Double { self == .pushups || self == .horseStance ? 0.06 : 0 }
 }

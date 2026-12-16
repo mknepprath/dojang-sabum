@@ -119,6 +119,33 @@ final class StudentNode: SKNode {
                 .wait(forDuration: 0.3),
                 .scaleY(to: baseScale, duration: 0.3)
             ])
+        case .jog:
+            let stride = SKAction.sequence([.moveBy(x: 0, y: 3, duration: 0.14), .moveBy(x: 0, y: -3, duration: 0.14)])
+            move = .repeat(stride, count: 12)
+        case .jumpingJacks:
+            let jack = SKAction.sequence([
+                .scaleX(to: baseScale * 1.35, duration: 0.2),
+                .scaleX(to: baseScale, duration: 0.2)
+            ])
+            move = .repeat(jack, count: 7)
+        case .stretch:
+            move = .sequence([
+                .scaleY(to: baseScale * 1.2, duration: 0.6),
+                .wait(forDuration: 2.8),
+                .scaleY(to: baseScale, duration: 0.6)
+            ])
+        case .poomsae:
+            // Turn, step and return, to each side.
+            let sides = [CGFloat.pi / 2, -CGFloat.pi / 2].map { angle in
+                SKAction.sequence([
+                    .rotate(toAngle: angle, duration: 0.25),
+                    .moveBy(x: angle > 0 ? -6 : 6, y: 0, duration: 0.3),
+                    .wait(forDuration: 0.4),
+                    .moveBy(x: angle > 0 ? 6 : -6, y: 0, duration: 0.3),
+                    .rotate(toAngle: 0, duration: 0.25)
+                ])
+            }
+            move = .sequence(sides)
         case .backKickBag:
             move = .sequence([.rotate(toAngle: .pi, duration: 0.2), .rotate(toAngle: 0, duration: 0.25)])
         case .freeSpar:

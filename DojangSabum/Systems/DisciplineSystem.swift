@@ -1,36 +1,91 @@
 import Foundation
 
-/// Kyosanim notice faults and respond on their own judgment. The Head Sabum can step in
-/// while a response is still only signaled.
-struct DisciplineSystem {
+/// What a Kyosanim means to do about one student's fault, from noticing to done.
+struct DisciplineIntent: Identifiable, Equatable {
     enum Stage: Equatable {
         case noticing
+        /// Shown on the floor. The Head Sabum can still override.
         case signaled
         case carryingOut
     }
 
-    struct Response: Identifiable, Equatable {
-        let id = UUID()
-        let kyosanimID: Kyosanim.ID
-        let studentID: Student.ID
-        let fault: Student.Fault
-        var action: DisciplineAction
-        var stage: Stage
-        var timeRemaining: TimeInterval
+    /// Seconds the Head Sabum has to override a signaled intent.
+    static let interventionWindow: TimeInterval = 3
+
+    let id = UUID()
+    let kyosanimID: Kyosanim.ID
+    let studentID: Student.ID
+    let fault: Student.Fault
+    let action: DisciplineAction
+    private(set) var stage: Stage = .noticing
+    /// Seconds left in the current stage.
+    private(set) var countdown: TimeInterval
+
+    init(
+        kyosanimID: Kyosanim.ID,
+        studentID: Student.ID,
+        fault: Student.Fault,
+        action: DisciplineAction,
+        noticingTime: TimeInterval
+    ) {
+        self.kyosanimID = kyosanimID
+        self.studentID = studentID
+        self.fault = fault
+        self.action = action
+        countdown = noticingTime
     }
 
+    enum Change { case signaled, started, finished }
+
+    /// Returns the change of stage when the countdown runs out.
+    fileprivate mutating func advance(by deltaTime: TimeInterval) -> Change? {
+        countdown -= deltaTime
+        guard countdown <= 0 else { return nil }
+        switch stage {
+        case .noticing:
+            stage = .signaled
+            countdown = Self.interventionWindow
+            return .signaled
+        case .signaled:
+            stage = .carryingOut
+            countdown = action.duration
+            return .started
+        case .carryingOut:
+            return .finished
+        }
+    }
+}
+
+/// Kyosanim notice faults and respond on their own judgment. The Head Sabum can step in
+/// while a response is still only signaled.
+struct DisciplineSystem {
     enum Verdict {
         case fair, unfair, excessive
     }
 
-    /// Seconds the Head Sabum has to override before a signaled response is carried out.
-    var interventionWindow: TimeInterval = 3
+    // Untested starting values.
     var excessiveCount = 3
+    /// Seconds before a student who was just corrected can slip again.
+    var settledTime: TimeInterval = 10
+    /// Larger groups than this are harder to hold.
+    var comfortableGroupSize = 6
+    /// Severity at which misbehavior spreads under a Kyosanim with average control.
+    var spreadSeverity = 0.9
 
-    private(set) var responses: [Response] = []
+    private(set) var intents: [DisciplineIntent] = []
 
-    func response(for studentID: Student.ID) -> Response? {
-        responses.first { $0.studentID == studentID }
+    func intent(for studentID: Student.ID) -> DisciplineIntent? {
+        intents.first { $0.studentID == studentID }
+    }
+
+    // MARK: - Deciding
+
+    /// Whether a fault has become bad enough for this personality to act on.
+    func crossesThreshold(_ student: Student, for personality: Kyosanim.Personality) -> Bool {
+        guard let fault = student.fault, student.leniency <= 0, student.activeDiscipline == nil else {
+            return false
+        }
+        return student.faultSeverity >= personality.disciplineThreshold(for: fault)
     }
 
     /// What a Kyosanim chooses for a fault, or `nil` if they let it go.
@@ -63,67 +118,120 @@ struct DisciplineSystem {
             case .unclearCommand, .aboveRank, .coordination: choice = nil
             }
         }
-        guard let choice, let archetype = student.archetype else { return choice }
-        return archetype.allowedDiscipline.contains(choice) ? choice : archetype.allowedDiscipline.first
+        return choice.map { permitted($0, for: student) }
     }
 
+    /// Little Kids are only ever redirected, whoever chose the response.
+    private func permitted(_ action: DisciplineAction, for student: Student) -> DisciplineAction {
+        guard let allowed = student.archetype?.allowedDiscipline, !allowed.contains(action) else { return action }
+        return allowed.first ?? .redirection
+    }
+
+    /// Forms an intent if the student's fault is past what this Kyosanim will tolerate.
     mutating func notice(_ student: Student, by kyosanim: Kyosanim) {
         guard let fault = student.fault,
-              response(for: student.id) == nil,
+              crossesThreshold(student, for: kyosanim.personality),
+              intent(for: student.id) == nil,
               let action = decide(kyosanim.personality, for: student, fault: fault) else { return }
-        responses.append(Response(
+        // A large group, or one that has stopped listening, is slower to read.
+        let delay = crowding(of: kyosanim.studentIDs.count) * (2 - kyosanim.authority)
+        intents.append(DisciplineIntent(
             kyosanimID: kyosanim.id,
             studentID: student.id,
             fault: fault,
             action: action,
-            stage: .noticing,
-            timeRemaining: kyosanim.personality.reactionTime
+            noticingTime: kyosanim.personality.reactionTime * delay
         ))
-        // TODO: Slow noticing for large groups and for Kyosanim with reduced authority.
     }
 
-    /// Advances every response. Returns those that just started and just finished.
-    mutating func update(deltaTime: TimeInterval) -> (started: [Response], finished: [Response]) {
-        var started: [Response] = []
-        var finished: [Response] = []
-        for index in responses.indices {
-            responses[index].timeRemaining -= deltaTime
-            guard responses[index].timeRemaining <= 0 else { continue }
-            switch responses[index].stage {
-            case .noticing:
-                responses[index].stage = .signaled
-                responses[index].timeRemaining = interventionWindow
-            case .signaled:
-                responses[index].stage = .carryingOut
-                responses[index].timeRemaining = responses[index].action.duration
-                started.append(responses[index])
-            case .carryingOut:
-                finished.append(responses[index])
+    private func crowding(of count: Int) -> Double {
+        max(Double(count) / Double(comfortableGroupSize), 1)
+    }
+
+    /// Advances every countdown. Returns the intents now due to start and those now done.
+    mutating func update(deltaTime: TimeInterval) -> (started: [DisciplineIntent], finished: [DisciplineIntent]) {
+        var started: [DisciplineIntent] = []
+        var finished: [DisciplineIntent] = []
+        for index in intents.indices {
+            switch intents[index].advance(by: deltaTime) {
+            case .started: started.append(intents[index])
+            case .finished: finished.append(intents[index])
+            case .signaled, nil: break
             }
         }
         let finishedIDs = Set(finished.map(\.id))
-        responses.removeAll { finishedIDs.contains($0.id) }
+        intents.removeAll { finishedIDs.contains($0.id) }
         return (started, finished)
     }
 
-    /// Cancels a response. Returns it so the caller can judge whether the override was right.
-    mutating func override(studentID: Student.ID) -> Response? {
-        guard let index = responses.firstIndex(where: { $0.studentID == studentID }) else { return nil }
-        // TODO: Support replacing the response with another action, not only canceling it.
-        return responses.remove(at: index)
+    // MARK: - Carrying out
+
+    /// Puts a student through the response their Kyosanim chose, and judges it.
+    func executeDiscipline(_ intent: DisciplineIntent, on student: inout Student) -> Verdict {
+        let verdict = judge(intent, for: student)
+        student.currentCommand = nil
+        student.activeDiscipline = intent.action
+        student.timesDisciplined += 1
+        switch verdict {
+        // A job to do brings a Class Clown around faster than a punishment.
+        case .fair: student.adjustClownProgress(by: intent.action == .redirection ? 0.2 : 0.1)
+        case .excessive: student.adjustClownProgress(by: -0.2)
+        case .unfair: break
+        }
+        return verdict
     }
 
-    func judge(_ response: Response, for student: Student) -> Verdict {
-        if !response.fault.isStudentsFault { return .unfair }
-        if student.timesDisciplined >= excessiveCount { return .excessive }
-        return .fair
-        // TODO: Treat a fair punishment of a Class Clown as progress toward their turned
-        // state, and an excessive one as a step back.
+    func finishDiscipline(_ intent: DisciplineIntent, on student: inout Student) {
+        settle(&student)
+        student.tire(by: intent.action.effort)
+        student.improveSkill(by: intent.action.skillGain)
+        // TODO: Let a redirection fail when the group is already drifting.
     }
 
-    func spreadMisbehavior(from studentID: Student.ID, in group: [Student]) -> [Student.ID] {
-        // TODO: Return neighbors who pick up ignored misbehavior, based on formation
-        // position, group size and the Kyosanim's authority.
-        []
+    /// Cancels an intent that is still only signaled. Returns `nil` outside that window.
+    mutating func overrideDiscipline(of student: inout Student) -> (intent: DisciplineIntent, verdict: Verdict)? {
+        guard let intent = intent(for: student.id), intent.stage == .signaled else { return nil }
+        let verdict = judge(intent, for: student)
+        cancelDiscipline(of: &student)
+        return (intent, verdict)
+    }
+
+    /// Ends whatever is planned or under way, at any stage.
+    mutating func cancelDiscipline(of student: inout Student) {
+        let id = student.id
+        intents.removeAll { $0.studentID == id }
+        settle(&student)
+    }
+
+    private func settle(_ student: inout Student) {
+        student.activeDiscipline = nil
+        student.clearFault()
+        student.leniency = settledTime
+    }
+
+    func judge(_ intent: DisciplineIntent, for student: Student) -> Verdict {
+        // Redirection is not a punishment, so it can be neither unfair nor excessive.
+        if intent.action == .redirection { return .fair }
+        if !intent.fault.isStudentsFault { return .unfair }
+        return student.timesDisciplined >= excessiveCount ? .excessive : .fair
+    }
+
+    // MARK: - Spreading
+
+    /// Students who pick up misbehavior left alone beside them. `students` is the whole
+    /// group in formation order.
+    func spreadMisbehavior(among students: [Student], under kyosanim: Kyosanim) -> Set<Student.ID> {
+        let looseness = kyosanim.personality.misbehaviorSpread
+            * crowding(of: students.count)
+            * (2 - kyosanim.authority)
+        var reached: Set<Student.ID> = []
+        for slot in students.indices where students[slot].isMisbehaving && students[slot].activeDiscipline == nil {
+            let neighbors = Formation.neighbors(of: slot, count: students.count).map { students[$0] }
+            // A Teacher's Pet alongside does not join in, which holds the rest back.
+            let restraint = neighbors.contains { $0.archetype == .teachersPet } ? 1.25 : 1
+            guard students[slot].faultSeverity >= spreadSeverity * restraint / looseness else { continue }
+            reached.formUnion(neighbors.filter { $0.fault == nil && $0.leniency <= 0 }.map(\.id))
+        }
+        return reached
     }
 }

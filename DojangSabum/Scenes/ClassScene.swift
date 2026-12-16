@@ -97,13 +97,14 @@ final class ClassScene: SKScene {
         }
 
         for kyosanim in controller.kyosanim {
-            let isSelected = controller.selectedTarget == .everyone
-                || controller.selectedTarget == .kyosanim(kyosanim.id)
-            kyosanimNodes[kyosanim.id]?.update(with: kyosanim, isSelected: isSelected)
+            kyosanimNodes[kyosanim.id]?.update(
+                with: kyosanim,
+                isSelected: controller.selectedTarget.includes(kyosanim.id)
+            )
         }
         for (id, node) in studentNodes {
-            let response = controller.disciplineSystem.response(for: id)
-            node.showSignal(response?.stage == .signaled ? response?.action : nil)
+            let intent = controller.disciplineSystem.intent(for: id)
+            node.showSignal(intent?.stage == .signaled ? intent?.action : nil)
         }
 
         if let called = controller.lastCalled, called.id != lastPerformedCommand {
@@ -116,12 +117,11 @@ final class ClassScene: SKScene {
 
     private func perform(_ called: ClassController.CalledCommand) {
         headSabum.giveOrder()
-        for (id, node) in kyosanimNodes
-        where called.command.target == .everyone || called.command.target == .kyosanim(id) {
+        for (id, node) in kyosanimNodes where called.command.target.includes(id) {
             node.callCommand()
         }
         for student in controller.students where called.studentIDs.contains(student.id) {
-            studentNodes[student.id]?.perform(called.command.kind, syncOffset: student.syncOffset)
+            studentNodes[student.id]?.perform(called.command.kind, syncOffset: student.syncOffset(for: called.command.kind))
         }
     }
 
