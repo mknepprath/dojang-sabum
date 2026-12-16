@@ -52,10 +52,19 @@ final class ClassController: ObservableObject {
     private var directAddressCount = 0
     private var fairResponses = 0
     private var judgedResponses = 0
+    /// Class time weighted by the share of students in sync, and of groups left idle.
+    private var syncedTime: TimeInterval = 0
+    private var idleTime: TimeInterval = 0
 
     /// The simulation ticks at a fixed rate so SwiftUI is not invalidated every frame.
-    private let tick: TimeInterval = 0.1
+    private let tickLength: TimeInterval = 0.1
     private var pendingTime: TimeInterval = 0
+
+    // Untested starting values.
+    private let restlessLossPerSecond = 0.01
+    private let faultChangePerSecond = 0.05
+    /// Seconds before a student who was just corrected can slip again.
+    private let settledTime: TimeInterval = 10
 
     init(students: [Student], kyosanim: [Kyosanim]) {
         self.students = students
@@ -91,6 +100,8 @@ final class ClassController: ObservableObject {
 
     func start() {
         guard state == .notStarted else { return }
+        students = students.map { $0.startingNewClass() }
+        feedback = phase.displayName
         state = .running
     }
 
@@ -102,30 +113,47 @@ final class ClassController: ObservableObject {
         }
     }
 
+    /// Moves to the next phase in order, or ends class after the last one.
+    func advancePhase() {
+        guard state == .running else { return }
+        if let nextPhase { move(to: nextPhase) } else { endClass() }
+    }
+
     /// The design doc leaves open whether phases are planned before class or chosen live;
     /// this accepts any phase so either can be built on it.
     func move(to newPhase: ClassPhase) {
         guard state == .running, newPhase != phase else { return }
-        phaseDurations[phase, default: 0] += phaseTime
+        closePhase()
         phase = newPhase
         phaseTime = 0
         feedback = newPhase.displayName
-        // TODO: Lower execution quality later in class if warm-up or stretching was
-        // skipped, and forfeit improvement when a phase is left too early.
     }
 
-    func finish() {
-        guard state == .running else { return }
-        phaseDurations[phase, default: 0] += phaseTime
+    func endClass() {
+        guard state == .running || state == .paused else { return }
+        closePhase()
         state = .finished
+        feedback = "Class dismissed"
     }
 
-    func update(deltaTime: TimeInterval) {
+    private func closePhase() {
+        phaseDurations[phase, default: 0] += phaseTime
+        let leftEarly = phaseDurations[phase, default: 0] < phase.minimumDuration
+        for index in students.indices {
+            students[index].endPhase(forfeitingImprovement: leftEarly)
+        }
+    }
+
+    /// Frame callback from the scene.
+    func update(deltaTime: TimeInterval) { tick(deltaTime: deltaTime) }
+
+    /// Banks elapsed time and runs the simulation in fixed steps.
+    func tick(deltaTime: TimeInterval) {
         guard state == .running else { return }
         pendingTime += deltaTime
-        while pendingTime >= tick {
-            pendingTime -= tick
-            step(tick)
+        while state == .running, pendingTime >= tickLength {
+            pendingTime -= tickLength
+            step(tickLength)
         }
     }
 
@@ -134,30 +162,108 @@ final class ClassController: ObservableObject {
         phaseTime += deltaTime
 
         var updated = students
+        var breakthroughs: [String] = []
         for index in updated.indices {
-            updated[index].readyIn = max(updated[index].readyIn - deltaTime, 0)
             guard let teacher = kyosanim(teaching: updated[index].id) else { continue }
+            let idle = commandSystem.idleTime(for: teacher.id, at: classTime)
+            updated[index].readyIn = max(updated[index].readyIn - deltaTime, 0)
+            updated[index].leniency = max(updated[index].leniency - deltaTime, 0)
+            if updated[index].isReady, let kind = updated[index].currentCommand {
+                updated[index].currentCommand = nil
+                if complete(kind, by: &updated[index], under: teacher.personality) {
+                    breakthroughs.append(updated[index].name)
+                }
+            }
             moraleSystem.update(
                 &updated[index],
                 under: teacher.personality,
-                idleTime: commandSystem.idleTime(for: teacher.id, at: classTime),
+                idleTime: idle,
                 deltaTime: deltaTime
             )
-            disciplineSystem.notice(updated[index], by: teacher)
+            if phaseTime > phase.overtimeStart {
+                let loss = restlessLossPerSecond * teacher.personality.moraleLossMultiplier
+                updated[index].adjustMorale(by: -loss * deltaTime)
+            }
+            updateFault(of: &updated[index], idleTime: idle, deltaTime: deltaTime)
+            if let fault = updated[index].fault, updated[index].leniency <= 0,
+               updated[index].faultSeverity >= teacher.personality.disciplineThreshold(for: fault) {
+                disciplineSystem.notice(updated[index], by: teacher)
+            }
         }
         students = updated
-        // TODO: Generate faults here: Class Clown misbehavior, Little Kids wandering in long
-        // drills, careless technique at low morale. Until then no Kyosanim has anything to
-        // discipline.
+        for name in breakthroughs { celebrate(name) }
 
         for teacher in kyosanim {
             commandSystem.updateWindow(for: teacher.id, students: students(in: teacher), at: classTime)
         }
+        measure(deltaTime)
 
         let changes = disciplineSystem.update(deltaTime: deltaTime)
         changes.started.forEach(beginDiscipline)
         changes.finished.forEach(endDiscipline)
         refreshKyosanimActions()
+
+        if phaseTime >= phase.hardLimit { advancePhase() }
+    }
+
+    /// Books a command the student just finished. Returns true at a breakthrough.
+    private func complete(
+        _ kind: Command.Kind,
+        by student: inout Student,
+        under personality: Kyosanim.Personality
+    ) -> Bool {
+        guard kind.isDrill else { return false }
+        if kind.isTechnique, student.leniency <= 0 {
+            if student.belt < kind.minimumBelt {
+                student.commit(.aboveRank, severity: 0.4)
+            } else if student.morale < moraleSystem.driftThreshold {
+                student.commit(.carelessTechnique, severity: 0.4)
+            }
+        }
+        if personality == .competitor { student.challenge() }
+        let growth = personality.skillGrowthMultiplier(in: phase)
+        student.improveSkill(by: 0.002 * growth * student.executionQuality(of: kind))
+        student.finishDrill(kind, pace: personality.pace)
+        return student.practice(kind, patience: personality.patience)
+    }
+
+    private func celebrate(_ name: String) {
+        feedback = "\(name) finally gets it!"
+        for teacher in kyosanim {
+            forEachStudent(of: teacher) { student in
+                moraleSystem.apply(.sawRecognition, to: &student, under: teacher.personality)
+            }
+        }
+    }
+
+    private func updateFault(of student: inout Student, idleTime: TimeInterval, deltaTime: TimeInterval) {
+        guard student.activeDiscipline == nil else { return }
+        if let fault = student.fault {
+            if fault.isStudentsFault {
+                student.worsenFault(by: faultChangePerSecond * deltaTime)
+            } else {
+                student.settle(by: faultChangePerSecond * deltaTime)
+            }
+            return
+        }
+        guard student.leniency <= 0 else { return }
+        switch student.archetype {
+        case .classClown where !student.isTurnedClown && idleTime > moraleSystem.idleGracePeriod:
+            student.commit(.misbehavior, severity: 0.1)
+        case .littleKid where phaseTime > phase.targetDuration:
+            student.commit(.lowEffort, severity: 0.1)
+        default:
+            break
+        }
+    }
+
+    private func measure(_ deltaTime: TimeInterval) {
+        let synced = students.filter { !$0.isOutOfSync }.count
+        syncedTime += deltaTime * Double(synced) / Double(max(students.count, 1))
+        let idle = kyosanim.filter {
+            commandSystem.idleTime(for: $0.id, at: classTime) > moraleSystem.idleGracePeriod
+        }.count
+        idleTime += deltaTime * Double(idle) / Double(max(kyosanim.count, 1))
     }
 
     // MARK: - Orders
@@ -179,9 +285,7 @@ final class ClassController: ObservableObject {
                 forEachStudent(of: teacher) { student in
                     guard !student.isReady else { return }
                     moraleSystem.apply(.unclearCommand, to: &student, under: teacher.personality)
-                    if student.archetype?.canDrift ?? true {
-                        student.drift = min(student.drift + 0.1, moraleSystem.maximumDrift)
-                    }
+                    student.addDrift(0.1, maximum: moraleSystem.maximumDrift)
                 }
             }
             commandSystem.recordEarly(command)
@@ -198,8 +302,7 @@ final class ClassController: ObservableObject {
                 )
                 if kind == .attention { moraleSystem.resetDrift(&student) }
                 student.readyIn = commandSystem.responseTime(of: student, to: kind)
-                let growth = teacher.personality.skillGrowthMultiplier(in: phase)
-                student.improveSkill(by: 0.002 * growth * student.executionQuality)
+                student.currentCommand = kind
             }
         }
         commandSystem.record(command, timing: timing, for: ids)
@@ -211,7 +314,7 @@ final class ClassController: ObservableObject {
         )
         refreshKyosanimActions()
 
-        if kind == .bowOut, selectedTarget == .everyone { finish() }
+        if kind == .bowOut, selectedTarget == .everyone { endClass() }
     }
 
     func address(_ studentID: Student.ID, with address: DirectAddress) {
@@ -227,7 +330,8 @@ final class ClassController: ObservableObject {
                 return
             }
             students[studentIndex].activeDiscipline = nil
-            students[studentIndex].fault = nil
+            students[studentIndex].clearFault()
+            students[studentIndex].leniency = settledTime
             judgedResponses += 1
             let verdict = disciplineSystem.judge(response, for: students[studentIndex])
             if verdict != .fair { fairResponses += 1 }
@@ -236,7 +340,8 @@ final class ClassController: ObservableObject {
             // TODO: Settle neighboring students as well, with less effect on each use.
             _ = disciplineSystem.override(studentID: studentID)
             students[studentIndex].activeDiscipline = nil
-            students[studentIndex].fault = nil
+            students[studentIndex].clearFault()
+            students[studentIndex].leniency = settledTime
             feedback = "\(students[studentIndex].name) settles down"
         case .recognize:
             // TODO: Scale by whether the student has done something worth recognizing.
@@ -249,9 +354,7 @@ final class ClassController: ObservableObject {
         }
 
         directAddressCount += 1
-        if address.weakensKyosanim {
-            kyosanim[teacherIndex].authority = max(kyosanim[teacherIndex].authority - 0.2, 0)
-        }
+        kyosanim[teacherIndex].loseAuthority(address.authorityCost)
         refreshKyosanimActions()
         selectedStudentID = nil
     }
@@ -269,6 +372,7 @@ final class ClassController: ObservableObject {
         judgedResponses += 1
         if verdict == .fair { fairResponses += 1 }
 
+        students[index].currentCommand = nil
         students[index].activeDiscipline = response.action
         students[index].timesDisciplined += 1
         moraleSystem.apply(.disciplined(response.action), to: &students[index], under: teacher.personality)
@@ -282,7 +386,9 @@ final class ClassController: ObservableObject {
     private func endDiscipline(_ response: DisciplineSystem.Response) {
         guard let index = students.firstIndex(where: { $0.id == response.studentID }) else { return }
         students[index].activeDiscipline = nil
-        students[index].fault = nil
+        students[index].clearFault()
+        students[index].leniency = settledTime
+        students[index].tire(by: response.action.effort)
         students[index].improveSkill(by: response.action.skillGain)
     }
 
@@ -324,16 +430,19 @@ final class ClassController: ObservableObject {
         let averageGain = gains.reduce(0, +) / Double(max(gains.count, 1))
         let fairness = judgedResponses == 0 ? 1 : Double(fairResponses) / Double(judgedResponses)
         let completed = ClassPhase.allCases.filter {
-            phaseDurations[$0, default: 0] >= $0.targetDuration * 0.5
+            phaseDurations[$0, default: 0] >= $0.minimumDuration
         }
         let overrun = max(classTime / totalTargetDuration - 1, 0)
 
-        // TODO: Include time spent in sync and idle time, and name the single moment that
-        // cost the most so a low score can be acted on.
+        let sync = classTime > 0 ? syncedTime / classTime : 1
+        let idleShare = classTime > 0 ? idleTime / classTime : 0
+        let coverage = Double(completed.count) / Double(ClassPhase.allCases.count)
+
+        // TODO: Name the single moment that cost the most so a low score can be acted on.
         return ClassReport(
-            improvement: min(averageGain / 0.1, 1),
-            discipline: commandSystem.punctuality * 0.7 + fairness * 0.3,
-            timeManagement: max(Double(completed.count) / Double(ClassPhase.allCases.count) - overrun, 0)
+            improvement: min(max(averageGain / 0.1, 0), 1),
+            discipline: commandSystem.punctuality * 0.5 + fairness * 0.3 + sync * 0.2,
+            timeManagement: max(coverage - overrun - idleShare, 0)
         )
     }
 }
