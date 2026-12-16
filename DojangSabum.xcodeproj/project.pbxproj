@@ -1,0 +1,440 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B501E1E52755C403F027524 /* DojangSabumApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9773CB39C37335E276DC50EF /* DojangSabumApp.swift */; };
+		109B060C030DFB9CD072FDDC /* DisciplineAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCFC983F97579D21F830A29 /* DisciplineAction.swift */; };
+		19E75E7D4B84E6B95FB6564B /* KyosanimNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */; };
+		2952373F96F1944DF8F17CCA /* DojangFloorNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B6FF313079F4F7B1EFF2C0 /* DojangFloorNode.swift */; };
+		2B21816F64F51C264B77F53B /* ResultsScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75515CE801EEE9FFA88F8FBB /* ResultsScene.swift */; };
+		3281DB47804B3C1DB71ACC78 /* ClassScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C3EBDD514FAC7591874B87 /* ClassScene.swift */; };
+		3A307C694DA0891B9B22955E /* ClassPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA39758F8AABB2508D16CF19 /* ClassPhase.swift */; };
+		430F0E16130DF2344B05B851 /* StatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FE6BA7BC56CB31FE045265 /* StatusBarView.swift */; };
+		43926CF224969F149D560620 /* KyosanimStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62844D51F61AFD8496A5C55D /* KyosanimStatusView.swift */; };
+		445FDCE79C58BEEDDB8C2531 /* StudentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B0D1BD4119CDBCC619880B /* StudentNode.swift */; };
+		44F8A5A7C18C9C322A3EF5EC /* CommandSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75339EA860C80D21DA5D0155 /* CommandSystem.swift */; };
+		46CEEA704DAE67FC135CCB8F /* ClassController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8BABB16CEF8306CCE44240 /* ClassController.swift */; };
+		474B8D44989171B818369821 /* Kyosanim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45F18E0B51AE1C3D3E33DBEE /* Kyosanim.swift */; };
+		5ED0F97D9A8F7C1656DEB35E /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F982AECEB61EEEDCF9D9B02F /* GameViewController.swift */; };
+		6991CBF1B008EDBA6226909E /* DisciplineSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8AAF6806012D66871C1DB9 /* DisciplineSystem.swift */; };
+		844C5FD83D260785324373EC /* HeadSabumNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */; };
+		D3404930BB7994C7CD9807F1 /* CommandPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC86EBEABA1B82EC0822B064 /* CommandPanelView.swift */; };
+		D500D683FC57AF8D2C073248 /* MoraleSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED35DC3438B6573D4ED3C2 /* MoraleSystem.swift */; };
+		D8FB64A8DD59664E9A4377BE /* MainMenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8124584E2B9228205D931AD /* MainMenuScene.swift */; };
+		DB222D54286D351DAE2A492A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E386968B6159A0E7B84257A0 /* Assets.xcassets */; };
+		F1A7E104A85E88B055721483 /* Student.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4792BC248B765D93685B2068 /* Student.swift */; };
+		FB9DF65959177411E7E1F823 /* Command.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B338CF8BFDCF988B9E92C46 /* Command.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1CCFC983F97579D21F830A29 /* DisciplineAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisciplineAction.swift; sourceTree = "<group>"; };
+		45F18E0B51AE1C3D3E33DBEE /* Kyosanim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kyosanim.swift; sourceTree = "<group>"; };
+		4792BC248B765D93685B2068 /* Student.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Student.swift; sourceTree = "<group>"; };
+		4B338CF8BFDCF988B9E92C46 /* Command.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Command.swift; sourceTree = "<group>"; };
+		4C8AAF6806012D66871C1DB9 /* DisciplineSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisciplineSystem.swift; sourceTree = "<group>"; };
+		55D9CC99E8E8C7AEBA7FB1AF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		57C3EBDD514FAC7591874B87 /* ClassScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassScene.swift; sourceTree = "<group>"; };
+		62844D51F61AFD8496A5C55D /* KyosanimStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyosanimStatusView.swift; sourceTree = "<group>"; };
+		69B0D1BD4119CDBCC619880B /* StudentNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentNode.swift; sourceTree = "<group>"; };
+		75339EA860C80D21DA5D0155 /* CommandSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSystem.swift; sourceTree = "<group>"; };
+		75515CE801EEE9FFA88F8FBB /* ResultsScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsScene.swift; sourceTree = "<group>"; };
+		8F8BABB16CEF8306CCE44240 /* ClassController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassController.swift; sourceTree = "<group>"; };
+		9773CB39C37335E276DC50EF /* DojangSabumApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DojangSabumApp.swift; sourceTree = "<group>"; };
+		97B6FF313079F4F7B1EFF2C0 /* DojangFloorNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DojangFloorNode.swift; sourceTree = "<group>"; };
+		BA39758F8AABB2508D16CF19 /* ClassPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassPhase.swift; sourceTree = "<group>"; };
+		BC86EBEABA1B82EC0822B064 /* CommandPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPanelView.swift; sourceTree = "<group>"; };
+		BFED35DC3438B6573D4ED3C2 /* MoraleSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoraleSystem.swift; sourceTree = "<group>"; };
+		C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadSabumNode.swift; sourceTree = "<group>"; };
+		D1AAAA012E5967BAE8D493FE /* DojangSabum.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DojangSabum.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D8124584E2B9228205D931AD /* MainMenuScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuScene.swift; sourceTree = "<group>"; };
+		E386968B6159A0E7B84257A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E3FE6BA7BC56CB31FE045265 /* StatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarView.swift; sourceTree = "<group>"; };
+		F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyosanimNode.swift; sourceTree = "<group>"; };
+		F982AECEB61EEEDCF9D9B02F /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		096EC96D085902648EC867D9 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9773CB39C37335E276DC50EF /* DojangSabumApp.swift */,
+				F982AECEB61EEEDCF9D9B02F /* GameViewController.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		2A9D6043E82B550C848BD7DE /* DojangSabum */ = {
+			isa = PBXGroup;
+			children = (
+				E386968B6159A0E7B84257A0 /* Assets.xcassets */,
+				55D9CC99E8E8C7AEBA7FB1AF /* Info.plist */,
+				096EC96D085902648EC867D9 /* App */,
+				67B8FFBCA117D56488712B7E /* Models */,
+				F26A324E3AE4B38BFF1E4272 /* Nodes */,
+				931C9ABEB4993D7A195D573B /* Scenes */,
+				50E993E86FF3ADD9446031D5 /* Systems */,
+				34C367BD73A66585C135EAD4 /* UI */,
+			);
+			path = DojangSabum;
+			sourceTree = "<group>";
+		};
+		34C367BD73A66585C135EAD4 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				BC86EBEABA1B82EC0822B064 /* CommandPanelView.swift */,
+				62844D51F61AFD8496A5C55D /* KyosanimStatusView.swift */,
+				E3FE6BA7BC56CB31FE045265 /* StatusBarView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		50E993E86FF3ADD9446031D5 /* Systems */ = {
+			isa = PBXGroup;
+			children = (
+				8F8BABB16CEF8306CCE44240 /* ClassController.swift */,
+				75339EA860C80D21DA5D0155 /* CommandSystem.swift */,
+				4C8AAF6806012D66871C1DB9 /* DisciplineSystem.swift */,
+				BFED35DC3438B6573D4ED3C2 /* MoraleSystem.swift */,
+			);
+			path = Systems;
+			sourceTree = "<group>";
+		};
+		67B8FFBCA117D56488712B7E /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				BA39758F8AABB2508D16CF19 /* ClassPhase.swift */,
+				4B338CF8BFDCF988B9E92C46 /* Command.swift */,
+				1CCFC983F97579D21F830A29 /* DisciplineAction.swift */,
+				45F18E0B51AE1C3D3E33DBEE /* Kyosanim.swift */,
+				4792BC248B765D93685B2068 /* Student.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		931C9ABEB4993D7A195D573B /* Scenes */ = {
+			isa = PBXGroup;
+			children = (
+				57C3EBDD514FAC7591874B87 /* ClassScene.swift */,
+				D8124584E2B9228205D931AD /* MainMenuScene.swift */,
+				75515CE801EEE9FFA88F8FBB /* ResultsScene.swift */,
+			);
+			path = Scenes;
+			sourceTree = "<group>";
+		};
+		98A48646D64C4B7988281541 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D1AAAA012E5967BAE8D493FE /* DojangSabum.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DE7BCB308BF6A21230EE80A9 = {
+			isa = PBXGroup;
+			children = (
+				2A9D6043E82B550C848BD7DE /* DojangSabum */,
+				98A48646D64C4B7988281541 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F26A324E3AE4B38BFF1E4272 /* Nodes */ = {
+			isa = PBXGroup;
+			children = (
+				97B6FF313079F4F7B1EFF2C0 /* DojangFloorNode.swift */,
+				C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */,
+				F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */,
+				69B0D1BD4119CDBCC619880B /* StudentNode.swift */,
+			);
+			path = Nodes;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D986DACC3046C7E049E14473 /* DojangSabum */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CE2B7D1A8DC8171E1C2A70F0 /* Build configuration list for PBXNativeTarget "DojangSabum" */;
+			buildPhases = (
+				66F74E6103727A28CBCE403F /* Sources */,
+				3F25D5481E33725893C35E68 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DojangSabum;
+			packageProductDependencies = (
+			);
+			productName = DojangSabum;
+			productReference = D1AAAA012E5967BAE8D493FE /* DojangSabum.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0D1EAB3525F3A7CDA7D2B384 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					D986DACC3046C7E049E14473 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C6026B1BC940B6E524902AC3 /* Build configuration list for PBXProject "DojangSabum" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = DE7BCB308BF6A21230EE80A9;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 98A48646D64C4B7988281541 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D986DACC3046C7E049E14473 /* DojangSabum */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3F25D5481E33725893C35E68 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB222D54286D351DAE2A492A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		66F74E6103727A28CBCE403F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				46CEEA704DAE67FC135CCB8F /* ClassController.swift in Sources */,
+				3A307C694DA0891B9B22955E /* ClassPhase.swift in Sources */,
+				3281DB47804B3C1DB71ACC78 /* ClassScene.swift in Sources */,
+				FB9DF65959177411E7E1F823 /* Command.swift in Sources */,
+				D3404930BB7994C7CD9807F1 /* CommandPanelView.swift in Sources */,
+				44F8A5A7C18C9C322A3EF5EC /* CommandSystem.swift in Sources */,
+				109B060C030DFB9CD072FDDC /* DisciplineAction.swift in Sources */,
+				6991CBF1B008EDBA6226909E /* DisciplineSystem.swift in Sources */,
+				2952373F96F1944DF8F17CCA /* DojangFloorNode.swift in Sources */,
+				0B501E1E52755C403F027524 /* DojangSabumApp.swift in Sources */,
+				5ED0F97D9A8F7C1656DEB35E /* GameViewController.swift in Sources */,
+				844C5FD83D260785324373EC /* HeadSabumNode.swift in Sources */,
+				474B8D44989171B818369821 /* Kyosanim.swift in Sources */,
+				19E75E7D4B84E6B95FB6564B /* KyosanimNode.swift in Sources */,
+				43926CF224969F149D560620 /* KyosanimStatusView.swift in Sources */,
+				D8FB64A8DD59664E9A4377BE /* MainMenuScene.swift in Sources */,
+				D500D683FC57AF8D2C073248 /* MoraleSystem.swift in Sources */,
+				2B21816F64F51C264B77F53B /* ResultsScene.swift in Sources */,
+				430F0E16130DF2344B05B851 /* StatusBarView.swift in Sources */,
+				F1A7E104A85E88B055721483 /* Student.swift in Sources */,
+				445FDCE79C58BEEDDB8C2531 /* StudentNode.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1BA757F66A81C9DE57C53E67 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A253B8F84C7035992BA207EB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BC12896F1C41DF9F0BECCD30 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DojangSabum/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mknepprath.DojangSabum;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		EA998329A0E55D4F04C6EA79 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DojangSabum/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mknepprath.DojangSabum;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C6026B1BC940B6E524902AC3 /* Build configuration list for PBXProject "DojangSabum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1BA757F66A81C9DE57C53E67 /* Debug */,
+				A253B8F84C7035992BA207EB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CE2B7D1A8DC8171E1C2A70F0 /* Build configuration list for PBXNativeTarget "DojangSabum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC12896F1C41DF9F0BECCD30 /* Debug */,
+				EA998329A0E55D4F04C6EA79 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0D1EAB3525F3A7CDA7D2B384 /* Project object */;
+}
