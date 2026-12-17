@@ -6,6 +6,7 @@ final class HeadSabumNode: SKNode {
     static let bodySize = CGSize(width: 20, height: 28)
 
     private let figure = SKNode()
+    private var home: CGPoint = .zero
 
     override init() {
         super.init()
@@ -56,8 +57,18 @@ final class HeadSabumNode: SKNode {
         figure.run(.sequence([.scale(to: 1.15, duration: 0.08), .scale(to: 1, duration: 0.15)]))
     }
 
+    func moveHome(to position: CGPoint) {
+        home = position
+        removeAction(forKey: "step")
+        self.position = position
+    }
+
+    /// Steps onto the floor in front of the student at `point`, then returns to the front.
     func step(toward point: CGPoint) {
-        // TODO: Step onto the floor beside the student being addressed, then return to the
-        // front, so direct address looks like the exception it is.
+        let stepOut = SKAction.move(to: CGPoint(x: point.x, y: point.y + 40), duration: 0.5)
+        stepOut.timingMode = .easeInEaseOut
+        let stepBack = SKAction.move(to: home, duration: 0.6)
+        stepBack.timingMode = .easeInEaseOut
+        run(.sequence([stepOut, .wait(forDuration: 1), stepBack]), withKey: "step")
     }
 }

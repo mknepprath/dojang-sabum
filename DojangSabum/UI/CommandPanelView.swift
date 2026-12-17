@@ -35,7 +35,7 @@ struct CommandPanelView: View {
             }
             .lineLimit(1)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(controller.availableCommands) { kind in
                     PanelButton(title: kind.title, color: Color(white: 0.28)) {
                         controller.issue(kind)
@@ -48,8 +48,6 @@ struct CommandPanelView: View {
                     controller.move(to: next)
                 }
             }
-            // TODO: Let the player pick any middle phase, since they can be reordered or
-            // skipped, and show discipline orders when a Kyosanim has signaled a problem.
         }
     }
 
@@ -67,9 +65,11 @@ struct CommandPanelView: View {
                 Button("Cancel") { controller.selectedStudentID = nil }
                     .font(.subheadline)
             }
-            ForEach(DirectAddress.allCases) { address in
-                PanelButton(title: address.title, color: Color("BeltRed")) {
-                    controller.address(student.id, with: address)
+            HStack(spacing: 8) {
+                ForEach(DirectAddress.allCases) { address in
+                    PanelButton(title: address.title, color: Color("BeltRed")) {
+                        controller.address(student.id, with: address)
+                    }
                 }
             }
         }
@@ -103,7 +103,8 @@ private struct PanelButton: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(color)
+                // A plain color would bleed into the home indicator's safe area.
+                .background(color, ignoresSafeAreaEdges: [])
         }
         .buttonStyle(.plain)
     }

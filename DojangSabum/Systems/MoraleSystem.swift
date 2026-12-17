@@ -66,8 +66,8 @@ struct MoraleSystem {
 
     // MARK: - Moments
 
-    func apply(_ event: Event, to student: inout Student, in group: Group) {
-        adjustMorale(of: &student, by: event.moraleDelta, in: group)
+    func apply(_ event: Event, to student: inout Student, in group: Group, scale: Double = 1) {
+        adjustMorale(of: &student, by: event.moraleDelta * scale, in: group)
     }
 
     func applyCommandEffect(_ result: CommandResult, to student: inout Student, in group: Group) {

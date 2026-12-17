@@ -15,6 +15,7 @@ final class ClassScene: SKScene {
 
     private var lastUpdateTime: TimeInterval?
     private var lastPerformedCommand: UUID?
+    private var lastShownAddress: UUID?
     private var shownPhase: ClassPhase
     private var hasFinished = false
 
@@ -74,17 +75,27 @@ final class ClassScene: SKScene {
         floor.position = CGPoint(x: size.width / 2, y: bottom + floorSize.height / 2)
         floor.layout(size: floorSize, groupSizes: classController.kyosanim.map(\.studentIDs.count))
 
-        headSabum.position = floor.headSabumPosition
+        headSabum.moveHome(to: floor.headSabumPosition)
         for (groupIndex, kyosanim) in classController.kyosanim.enumerated() {
             kyosanimNodes[kyosanim.id]?.moveHome(to: floor.kyosanimPosition(group: groupIndex))
             for (slot, studentID) in kyosanim.studentIDs.enumerated() {
                 studentNodes[studentID]?.moveHome(
-                    to: floor.studentPosition(group: groupIndex, slot: slot),
+                    to: floor.studentPosition(group: groupIndex, slot: slot, in: shownPhase),
                     sideline: floor.sidelinePosition(group: groupIndex, slot: slot)
                 )
             }
         }
-        // TODO: Lay out pairs for sparring and bag lines for bag work when the phase changes.
+    }
+
+    /// Walks everyone to where they stand for the phase now shown.
+    private func rearrangeStudents() {
+        for (groupIndex, kyosanim) in classController.kyosanim.enumerated() {
+            for (slot, studentID) in kyosanim.studentIDs.enumerated() {
+                studentNodes[studentID]?.walkHome(
+                    to: floor.studentPosition(group: groupIndex, slot: slot, in: shownPhase)
+                )
+            }
+        }
     }
 
     // MARK: - Frame update
@@ -103,6 +114,8 @@ final class ClassScene: SKScene {
     }
 
     private func syncNodes() {
+        floor.isPaused = classController.state == .paused
+
         for student in classController.students {
             studentNodes[student.id]?.update(
                 with: student,
@@ -110,12 +123,6 @@ final class ClassScene: SKScene {
             )
         }
 
-        for kyosanim in classController.kyosanim {
-            kyosanimNodes[kyosanim.id]?.update(
-                with: kyosanim,
-                isSelected: classController.selectedTarget.includes(kyosanim.id)
-            )
-        }
         for (id, node) in studentNodes {
             node.showCountdown(for: classController.disciplineSystem.intent(for: id))
         }
@@ -123,15 +130,49 @@ final class ClassScene: SKScene {
         if classController.phase != shownPhase {
             shownPhase = classController.phase
             floor.showsBags = shownPhase == .bagWork
+            rearrangeStudents()
             showPhaseBanner(shownPhase.displayName)
+        }
+
+        for (groupIndex, kyosanim) in classController.kyosanim.enumerated() {
+            kyosanimNodes[kyosanim.id]?.update(
+                with: kyosanim,
+                isSelected: classController.selectedTarget.includes(kyosanim.id),
+                station: station(of: kyosanim, group: groupIndex)
+            )
         }
 
         if let called = classController.lastCalled, called.id != lastPerformedCommand {
             lastPerformedCommand = called.id
             perform(called)
         }
-        // TODO: When a student is addressed directly, call headSabum.step(toward:) and turn
-        // the other students to look.
+        if let addressed = classController.lastAddressed, addressed.id != lastShownAddress {
+            lastShownAddress = addressed.id
+            showAddress(of: addressed.studentID)
+        }
+    }
+
+    /// Beside the student a Kyosanim is dealing with, or in front of their group. A student
+    /// sitting out is left to it.
+    private func station(of kyosanim: Kyosanim, group: Int) -> CGPoint {
+        switch kyosanim.action {
+        case .signaling(_, let studentID), .disciplining(.pushups, let studentID),
+             .disciplining(.horseStance, let studentID), .disciplining(.redirection, let studentID):
+            guard let slot = kyosanim.studentIDs.firstIndex(of: studentID) else { break }
+            return floor.besideStudent(group: group, slot: slot, in: shownPhase)
+        case .observing, .calling, .disciplining(.sittingOut, _):
+            break
+        }
+        return floor.kyosanimPosition(group: group)
+    }
+
+    /// The Head Sabum steps onto the floor and the room turns to look.
+    private func showAddress(of studentID: Student.ID) {
+        guard let addressed = studentNodes[studentID] else { return }
+        headSabum.step(toward: addressed.position)
+        for (id, node) in studentNodes where id != studentID {
+            node.look(toward: addressed.position)
+        }
     }
 
     private func perform(_ called: ClassController.CalledCommand) {

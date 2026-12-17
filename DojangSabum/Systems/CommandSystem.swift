@@ -48,9 +48,9 @@ struct CommandSystem {
     private(set) var lastOrder: [Kyosanim.ID: Command] = [:]
     private(set) var history: [CommandResult] = []
 
-    func availableCommands(in phase: ClassPhase) -> [Command.Kind] {
-        // TODO: Filter by unlocked commands and by what the selected group's belts can do.
-        phase.commands
+    /// Leaves out orders that nobody addressed has the rank for.
+    func availableCommands(in phase: ClassPhase, for students: [Student]) -> [Command.Kind] {
+        phase.commands.filter { kind in students.contains { $0.belt >= kind.minimumBelt } }
     }
 
     // MARK: - Orders

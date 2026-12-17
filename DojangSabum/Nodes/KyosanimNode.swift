@@ -27,6 +27,7 @@ final class KyosanimNode: SKNode {
     private let callMark = SKLabelNode(fontNamed: "Menlo-Bold")
 
     private var shownStatus = Status.idle
+    private var station: CGPoint = .zero
 
     init(kyosanim: Kyosanim) {
         let size = Self.bodySize
@@ -111,10 +112,13 @@ final class KyosanimNode: SKNode {
     }
 
     func moveHome(to position: CGPoint) {
+        station = position
+        removeAction(forKey: "station")
         self.position = position
     }
 
-    func update(with kyosanim: Kyosanim, isSelected: Bool) {
+    /// `station` is where this Kyosanim should be standing; they walk there if it changes.
+    func update(with kyosanim: Kyosanim, isSelected: Bool, station: CGPoint) {
         selection.isHidden = !isSelected
         authorityBar.size.width = Self.bodySize.width * kyosanim.authority
         authorityBar.color = kyosanim.authority < 0.4 ? .systemRed : .white
@@ -124,7 +128,12 @@ final class KyosanimNode: SKNode {
             shownStatus = status
             show(status)
         }
-        // TODO: Walk to the student while signaling or disciplining.
+        if station != self.station {
+            self.station = station
+            let walk = SKAction.move(to: station, duration: 0.6)
+            walk.timingMode = .easeInEaseOut
+            run(walk, withKey: "station")
+        }
     }
 
     private func show(_ status: Status) {

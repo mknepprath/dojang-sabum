@@ -21,9 +21,17 @@ struct KyosanimStatusView: View {
 
     private func card(for kyosanim: Kyosanim) -> some View {
         let isSelected = controller.selectedTarget == .kyosanim(kyosanim.id)
+        let morale = controller.moraleSystem.morale(ofGroup: kyosanim.id)
         return VStack(alignment: .leading, spacing: 2) {
-            Text(kyosanim.name)
-                .font(.caption.bold())
+            HStack {
+                Text(kyosanim.name)
+                    .font(.caption.bold())
+                Spacer(minLength: 2)
+                Text("\(Int((morale * 100).rounded()))%")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(morale < 0.4 ? .red : .secondary)
+                    .accessibilityLabel("Group morale \(Int((morale * 100).rounded()))%")
+            }
             Text(kyosanim.personality.shortTitle)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -38,7 +46,6 @@ struct KyosanimStatusView: View {
         .background(Color.white.opacity(0.1))
         .overlay(Rectangle().stroke(isSelected ? Color.orange : .clear, lineWidth: 2))
         .accessibilityElement(children: .combine)
-        // TODO: Show group morale and remaining authority.
     }
 
     private func actionColor(_ action: Kyosanim.Action) -> Color {

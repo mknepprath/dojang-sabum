@@ -42,10 +42,17 @@ final class ResultsScene: SKScene {
             addMeasure(measure.0, value: measure.1, width: width, y: 50 - CGFloat(index) * 60)
         }
 
-        // TODO: Name the moment that cost the most.
-        // TODO: In belt test mode, list which students passed and show their new belts.
+        if let moment = report.costliestMoment {
+            addLabel("Biggest morale drop", fontSize: 12, at: CGPoint(x: 0, y: -122))
+            let label = addLabel(
+                "\(moment.classTime.clockText)  \(moment.description)",
+                fontSize: 14,
+                at: CGPoint(x: 0, y: -142)
+            )
+            if label.frame.width > width { label.setScale(width / label.frame.width) }
+        }
 
-        addLabel("Tap to continue", fontSize: 16, at: CGPoint(x: 0, y: -170))
+        addLabel("Tap to continue", fontSize: 16, at: CGPoint(x: 0, y: -190))
     }
 
     private func addMeasure(_ title: String, value: Double, width: CGFloat, y: CGFloat) {

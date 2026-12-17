@@ -38,6 +38,8 @@ final class GameSession: ObservableObject {
     }
 
     func startClass() {
+        // A second tap during the transition must not swap the class out from under the scene.
+        guard screen != .playing else { return }
         controller = ClassController.sample()
         controller.start()
         screen = .playing

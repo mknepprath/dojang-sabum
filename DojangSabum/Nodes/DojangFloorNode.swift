@@ -59,11 +59,32 @@ final class DojangFloorNode: SKNode {
         CGPoint(x: groupCenterX(group).rounded(), y: (frontLineY - kyosanimRowHeight / 2).rounded())
     }
 
-    func studentPosition(group: Int, slot: Int) -> CGPoint {
-        CGPoint(
-            x: columnX(Formation.column(of: slot), group: group).rounded(),
-            y: rowY(Formation.row(of: slot)).rounded()
-        )
+    /// Rows for most of class, pairs closed up for sparring, and a line at the bag for bag work.
+    func studentPosition(group: Int, slot: Int, in phase: ClassPhase) -> CGPoint {
+        let center = groupCenterX(group)
+        let column = columnX(Formation.column(of: slot), group: group)
+        let row = rowY(Formation.row(of: slot))
+        switch phase {
+        case .warmUp, .stretching, .patterns, .coolDown:
+            return CGPoint(x: column.rounded(), y: row.rounded())
+        case .sparring:
+            return CGPoint(x: (center + (column < center ? -1 : 1) * 15).rounded(), y: row.rounded())
+        case .bagWork:
+            return CGPoint(x: center.rounded(), y: (matRect.minY + 32 + CGFloat(slot) * bagLineSpacing).rounded())
+        }
+    }
+
+    /// Where a Kyosanim stands to deal with a student, clear of the others in the group.
+    func besideStudent(group: Int, slot: Int, in phase: ClassPhase) -> CGPoint {
+        let student = studentPosition(group: group, slot: slot, in: phase)
+        switch phase {
+        case .warmUp, .stretching, .patterns, .coolDown:
+            return CGPoint(x: groupCenterX(group).rounded(), y: student.y)
+        case .sparring:
+            return CGPoint(x: student.x + (student.x < groupCenterX(group) ? -26 : 26), y: student.y)
+        case .bagWork:
+            return CGPoint(x: student.x + 30, y: student.y)
+        }
     }
 
     /// A place at the back edge of the mat to sit out. Each row sits further from the middle
@@ -98,6 +119,12 @@ final class DojangFloorNode: SKNode {
 
     private var rowSpacing: CGFloat {
         min((formationTop - matRect.minY - backMargin) / CGFloat(rowCount), maximumRowSpacing)
+    }
+
+    /// Close enough for the longest line to end short of the Kyosanim.
+    private var bagLineSpacing: CGFloat {
+        let gaps = CGFloat(max((groupSizes.max() ?? 1) - 1, 1))
+        return min((formationTop - matRect.minY - 32 - 16) / gaps, 48)
     }
 
     private func groupCenterX(_ group: Int) -> CGFloat {
@@ -154,7 +181,7 @@ final class DojangFloorNode: SKNode {
     private func drawSpots() {
         for (group, count) in groupSizes.enumerated() {
             for slot in 0..<count {
-                let position = studentPosition(group: group, slot: slot)
+                let position = studentPosition(group: group, slot: slot, in: .warmUp)
                 let spot = CGRect(x: position.x - 12, y: position.y - 20, width: 24, height: 3)
                 addRect(spot, color: lineColor.withAlphaComponent(0.5), zPosition: 3)
             }

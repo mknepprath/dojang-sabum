@@ -9,7 +9,7 @@ struct StatusBarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.phase.displayName)
                     .font(.headline)
-                Text("\(clock(controller.phaseTime)) of \(clock(controller.phase.targetDuration))")
+                Text("\(controller.phaseTime.clockText) of \(controller.phase.targetDuration.clockText)")
                     .font(.caption.monospacedDigit())
                     .foregroundColor(isOverTime ? .orange : .secondary)
             }
@@ -21,9 +21,9 @@ struct StatusBarView: View {
                     .tint(controller.classMorale < 0.4 ? .red : .green)
                     .frame(width: 90)
             }
-            Text(clock(controller.classTime))
+            Text(controller.classTime.clockText)
                 .font(.headline.monospacedDigit())
-                .accessibilityLabel("Class time \(clock(controller.classTime))")
+                .accessibilityLabel("Class time \(controller.classTime.clockText)")
             Button(action: controller.togglePause) {
                 Image(systemName: controller.state == .paused ? "play.fill" : "pause.fill")
                     .frame(width: 44, height: 44)
@@ -35,8 +35,4 @@ struct StatusBarView: View {
     }
 
     private var isOverTime: Bool { controller.phaseTime > controller.phase.targetDuration }
-
-    private func clock(_ time: TimeInterval) -> String {
-        String(format: "%d:%02d", Int(time) / 60, Int(time) % 60)
-    }
 }

@@ -9,7 +9,7 @@ extension Belt {
 /// Each kind of movement has its own layer, so they can overlap without fighting over one
 /// position: `position` is the formation spot, or the sideline while sitting out, `drift` is
 /// how far off it the student has wandered, `figure` carries out commands and discipline,
-/// and `sprite` bobs and wobbles.
+/// `sprite` bobs and wobbles, and `gaze` turns the head toward the Head Sabum.
 final class StudentNode: SKNode {
     static let bodySize = CGSize(width: 16, height: 20)
 
@@ -19,6 +19,7 @@ final class StudentNode: SKNode {
     private let drift = SKNode()
     private let figure = SKNode()
     private let sprite = SKNode()
+    private let gaze = SKNode()
 
     private let outline = SKSpriteNode(color: .black, size: .zero)
     private let body: SKSpriteNode
@@ -65,7 +66,8 @@ final class StudentNode: SKNode {
         head.zPosition = 2
         sprite.addChild(outline)
         sprite.addChild(body)
-        sprite.addChild(head)
+        gaze.addChild(head)
+        sprite.addChild(gaze)
         showSelection(false)
 
         beltLabel.text = student.belt.letter
@@ -128,6 +130,12 @@ final class StudentNode: SKNode {
         position = shownDiscipline == .sittingOut ? sideline : home
     }
 
+    /// Walks to a new formation spot, or goes there once done sitting out.
+    func walkHome(to home: CGPoint) {
+        self.home = home
+        if shownDiscipline != .sittingOut { walk(to: home) }
+    }
+
     private func walk(to destination: CGPoint, after delay: TimeInterval = 0) {
         let walk = SKAction.move(to: destination, duration: 0.8)
         walk.timingMode = .easeInEaseOut
@@ -182,6 +190,16 @@ final class StudentNode: SKNode {
 
     // MARK: - Animations
 
+    /// Turns the head toward `point`, in the floor's coordinates, for a moment.
+    func look(toward point: CGPoint) {
+        let angle = atan2(point.y - position.y, point.x - position.x)
+        gaze.run(.sequence([
+            .move(to: CGPoint(x: cos(angle) * 4, y: sin(angle) * 4), duration: 0.15),
+            .wait(forDuration: 1.3),
+            .move(to: .zero, duration: 0.2)
+        ]), withKey: "look")
+    }
+
     private func idle(for archetype: Student.Archetype?) {
         let bob = SKAction.sequence([
             .moveTo(y: 1.5, duration: 0.5),
@@ -214,7 +232,7 @@ final class StudentNode: SKNode {
                 ])
             }
             return .sequence(turns)
-        case .shiningstar:
+        case .shiningStar:
             // Lets the head loll back, holds it there, and slowly comes to.
             let restY = Self.bodySize.height / 2 - 4
             return .sequence([

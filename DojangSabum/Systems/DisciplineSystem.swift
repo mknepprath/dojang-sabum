@@ -59,7 +59,7 @@ struct DisciplineIntent: Identifiable, Equatable {
 /// Kyosanim notice faults and respond on their own judgment. The Head Sabum can step in
 /// while a response is still only signaled.
 struct DisciplineSystem {
-    enum Verdict {
+    enum Verdict: String {
         case fair, unfair, excessive
     }
 
@@ -132,6 +132,8 @@ struct DisciplineSystem {
         guard let fault = student.fault,
               crossesThreshold(student, for: kyosanim.personality),
               intent(for: student.id) == nil,
+              // One bad order can throw a whole group, but only one student is singled out.
+              fault.isStudentsFault || !intents.contains(where: { $0.kyosanimID == kyosanim.id }),
               let action = decide(kyosanim.personality, for: student, fault: fault) else { return }
         // A large group, or one that has stopped listening, is slower to read.
         let delay = crowding(of: kyosanim.studentIDs.count) * (2 - kyosanim.authority)
@@ -181,11 +183,22 @@ struct DisciplineSystem {
         return verdict
     }
 
-    func finishDiscipline(_ intent: DisciplineIntent, on student: inout Student) {
+    /// Returns false if a redirection did not take, which leaves the fault standing.
+    func finishDiscipline(
+        _ intent: DisciplineIntent,
+        on student: inout Student,
+        groupIsDrifting: Bool
+    ) -> Bool {
+        if intent.action == .redirection, groupIsDrifting {
+            student.activeDiscipline = nil
+            // Takes back what `executeDiscipline` gave for a redirection.
+            student.adjustClownProgress(by: -0.2)
+            return false
+        }
         settle(&student)
         student.tire(by: intent.action.effort)
         student.improveSkill(by: intent.action.skillGain)
-        // TODO: Let a redirection fail when the group is already drifting.
+        return true
     }
 
     /// Cancels an intent that is still only signaled. Returns `nil` outside that window.

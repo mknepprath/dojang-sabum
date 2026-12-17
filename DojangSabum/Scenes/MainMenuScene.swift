@@ -49,8 +49,6 @@ final class MainMenuScene: SKScene {
         label.verticalAlignmentMode = .center
         label.zPosition = 1
         button.addChild(label)
-
-        // TODO: Add belt test, tournament and dojang roster entries as those modes exist.
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

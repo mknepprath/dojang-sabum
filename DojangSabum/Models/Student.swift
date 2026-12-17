@@ -34,13 +34,13 @@ enum Belt: Int, CaseIterable, Codable, Comparable {
 
 struct Student: Identifiable, Equatable, Codable {
     enum Archetype: String, CaseIterable, Codable {
-        case teachersPet, classClown, shiningstar, littleKid, awkward
+        case teachersPet, classClown, shiningStar, littleKid, awkward
 
         var displayName: String {
             switch self {
             case .teachersPet: return "Teacher's Pet"
             case .classClown: return "Class Clown"
-            case .shiningstar: return "Shining Star"
+            case .shiningStar: return "Shining Star"
             case .littleKid: return "Little Kid"
             case .awkward: return "Awkward One"
             }
@@ -50,14 +50,14 @@ struct Student: Identifiable, Equatable, Codable {
             switch self {
             case .teachersPet: return 0.5
             case .classClown: return 1.2
-            case .shiningstar: return 0.8
+            case .shiningStar: return 0.8
             case .littleKid: return 1.6
             case .awkward: return 1.3
             }
         }
 
         var skillGrowthMultiplier: Double {
-            self == .shiningstar ? 1.5 : 1.0
+            self == .shiningStar ? 1.5 : 1.0
         }
 
         /// Seconds behind the beat. Not drift: a reset does not clear it.
@@ -144,7 +144,7 @@ struct Student: Identifiable, Equatable, Codable {
         self.belt = belt
         self.archetype = archetype
         skill = belt.skillCap * 0.6
-        morale = 0.7
+        morale = MoraleSystem.startingMorale
     }
 
     /// The same student at the start of their next class.
@@ -154,7 +154,7 @@ struct Student: Identifiable, Equatable, Codable {
         fresh.mastered = mastered
         fresh.awkwardProgress = awkwardProgress
         fresh.clownProgress = clownProgress
-        fresh.morale = failedLastTest ? 0.55 : 0.7
+        fresh.morale = failedLastTest ? 0.55 : MoraleSystem.startingMorale
         return fresh
     }
 
@@ -166,7 +166,7 @@ struct Student: Identifiable, Equatable, Codable {
     var isTurnedClown: Bool { archetype == .classClown && clownProgress >= 1 }
 
     /// Shining Stars lose interest in a drill they are made to repeat.
-    var isComplacent: Bool { archetype == .shiningstar && drillStreak >= 4 }
+    var isComplacent: Bool { archetype == .shiningStar && drillStreak >= 4 }
 
     /// Seconds behind the beat when carrying out `kind`.
     func syncOffset(for kind: Command.Kind) -> TimeInterval {
