@@ -1,7 +1,7 @@
 import SpriteKit
 
-/// The player character, standing at the front of the room. The crown sets them apart from
-/// the Kyosanim, who also wear black.
+/// The player character, facing the class. The yellow stripe and crown set them apart from
+/// the Kyosanim, who wear solid black.
 final class HeadSabumNode: SKNode {
     static let bodySize = CGSize(width: 20, height: 28)
 
@@ -15,7 +15,7 @@ final class HeadSabumNode: SKNode {
         let size = Self.bodySize
         let outline = SKSpriteNode(color: .white, size: CGSize(width: size.width + 2, height: size.height + 2))
         figure.addChild(outline)
-        let body = SKSpriteNode(color: UIColor(named: "BeltBlack") ?? .black, size: size)
+        let body = BeltSpriteNode(style: .headSabum, size: size)
         body.zPosition = 1
         figure.addChild(body)
         let head = SKSpriteNode(color: .lightGray, size: CGSize(width: 10, height: 8))
@@ -63,7 +63,16 @@ final class HeadSabumNode: SKNode {
         self.position = position
     }
 
-    /// Steps onto the floor in front of the student at `point`, then returns to the front.
+    /// Walks to a new spot to face the class, from a door if one is given.
+    func walkHome(to position: CGPoint, from door: CGPoint? = nil) {
+        home = position
+        if let door { self.position = door }
+        let walk = SKAction.move(to: position, duration: 0.8)
+        walk.timingMode = .easeInEaseOut
+        run(walk, withKey: "step")
+    }
+
+    /// Steps onto the floor in front of the student at `point`, then returns to their spot.
     func step(toward point: CGPoint) {
         let stepOut = SKAction.move(to: CGPoint(x: point.x, y: point.y + 40), duration: 0.5)
         stepOut.timingMode = .easeInEaseOut

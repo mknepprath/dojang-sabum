@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0AC4A7111847C7ABD2A2517D /* BeltSpriteNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFB6F6602F586BCFA05CFB4 /* BeltSpriteNode.swift */; };
 		0B501E1E52755C403F027524 /* DojangSabumApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9773CB39C37335E276DC50EF /* DojangSabumApp.swift */; };
 		109B060C030DFB9CD072FDDC /* DisciplineAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCFC983F97579D21F830A29 /* DisciplineAction.swift */; };
 		19E75E7D4B84E6B95FB6564B /* KyosanimNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */; };
@@ -58,6 +59,7 @@
 		E3FE6BA7BC56CB31FE045265 /* StatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarView.swift; sourceTree = "<group>"; };
 		F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyosanimNode.swift; sourceTree = "<group>"; };
 		F982AECEB61EEEDCF9D9B02F /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
+		FCFB6F6602F586BCFA05CFB4 /* BeltSpriteNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeltSpriteNode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -148,6 +150,7 @@
 		F26A324E3AE4B38BFF1E4272 /* Nodes */ = {
 			isa = PBXGroup;
 			children = (
+				FCFB6F6602F586BCFA05CFB4 /* BeltSpriteNode.swift */,
 				97B6FF313079F4F7B1EFF2C0 /* DojangFloorNode.swift */,
 				C5E1FB6FD7EC28DD4EA9662B /* HeadSabumNode.swift */,
 				F54B2D44149C9EA83DC7ACB5 /* KyosanimNode.swift */,
@@ -227,6 +230,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0AC4A7111847C7ABD2A2517D /* BeltSpriteNode.swift in Sources */,
 				46CEEA704DAE67FC135CCB8F /* ClassController.swift in Sources */,
 				3A307C694DA0891B9B22955E /* ClassPhase.swift in Sources */,
 				3281DB47804B3C1DB71ACC78 /* ClassScene.swift in Sources */,

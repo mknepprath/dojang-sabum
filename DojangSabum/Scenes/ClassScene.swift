@@ -24,7 +24,7 @@ final class ClassScene: SKScene {
         shownPhase = controller.phase
         self.onFinish = onFinish
         super.init(size: size)
-        backgroundColor = .black
+        backgroundColor = UIColor(named: "FloorWall") ?? .black
         buildNodes()
     }
 
@@ -59,7 +59,10 @@ final class ClassScene: SKScene {
         addChild(phaseBanner)
     }
 
-    override func didMove(to view: SKView) { layoutFloor() }
+    override func didMove(to view: SKView) {
+        layoutFloor()
+        enterThroughDoors()
+    }
 
     override func didChangeSize(_ oldSize: CGSize) { layoutFloor() }
 
@@ -75,24 +78,43 @@ final class ClassScene: SKScene {
         floor.position = CGPoint(x: size.width / 2, y: bottom + floorSize.height / 2)
         floor.layout(size: floorSize, groupSizes: classController.kyosanim.map(\.studentIDs.count))
 
-        headSabum.moveHome(to: floor.headSabumPosition)
+        headSabum.moveHome(to: floor.headSabumPosition(in: shownPhase))
         for (groupIndex, kyosanim) in classController.kyosanim.enumerated() {
-            kyosanimNodes[kyosanim.id]?.moveHome(to: floor.kyosanimPosition(group: groupIndex))
+            kyosanimNodes[kyosanim.id]?.moveHome(to: floor.kyosanimPosition(group: groupIndex, in: shownPhase))
             for (slot, studentID) in kyosanim.studentIDs.enumerated() {
                 studentNodes[studentID]?.moveHome(
                     to: floor.studentPosition(group: groupIndex, slot: slot, in: shownPhase),
-                    sideline: floor.sidelinePosition(group: groupIndex, slot: slot)
+                    sideline: floor.sidelinePosition(group: groupIndex, slot: slot, in: shownPhase)
                 )
             }
         }
     }
 
-    /// Walks everyone to where they stand for the phase now shown.
-    private func rearrangeStudents() {
+    /// The Kyosanim are already on the mat; everyone else comes in through the nearest door.
+    private func enterThroughDoors() {
+        let spot = floor.headSabumPosition(in: shownPhase)
+        headSabum.walkHome(to: spot, from: floor.doorPosition(nearest: spot.x))
+        for node in studentNodes.values {
+            node.enter(from: floor.doorPosition(nearest: node.position.x))
+        }
+    }
+
+    private func leaveThroughDoors() {
+        headSabum.walkHome(to: floor.doorPosition(nearest: headSabum.position.x))
+        for node in studentNodes.values {
+            node.leave(through: floor.doorPosition(nearest: node.position.x))
+        }
+    }
+
+    /// Walks everyone to where they stand for the phase now shown. Kyosanim follow their
+    /// `station`.
+    private func rearrangeClass() {
+        headSabum.walkHome(to: floor.headSabumPosition(in: shownPhase))
         for (groupIndex, kyosanim) in classController.kyosanim.enumerated() {
             for (slot, studentID) in kyosanim.studentIDs.enumerated() {
                 studentNodes[studentID]?.walkHome(
-                    to: floor.studentPosition(group: groupIndex, slot: slot, in: shownPhase)
+                    to: floor.studentPosition(group: groupIndex, slot: slot, in: shownPhase),
+                    sideline: floor.sidelinePosition(group: groupIndex, slot: slot, in: shownPhase)
                 )
             }
         }
@@ -109,6 +131,7 @@ final class ClassScene: SKScene {
 
         if classController.state == .finished, !hasFinished {
             hasFinished = true
+            leaveThroughDoors()
             run(.sequence([.wait(forDuration: 1.5), .run { [onFinish] in onFinish() }]))
         }
     }
@@ -129,8 +152,7 @@ final class ClassScene: SKScene {
 
         if classController.phase != shownPhase {
             shownPhase = classController.phase
-            floor.showsBags = shownPhase == .bagWork
-            rearrangeStudents()
+            rearrangeClass()
             showPhaseBanner(shownPhase.displayName)
         }
 
@@ -163,7 +185,7 @@ final class ClassScene: SKScene {
         case .observing, .calling, .disciplining(.sittingOut, _):
             break
         }
-        return floor.kyosanimPosition(group: group)
+        return floor.kyosanimPosition(group: group, in: shownPhase)
     }
 
     /// The Head Sabum steps onto the floor and the room turns to look.

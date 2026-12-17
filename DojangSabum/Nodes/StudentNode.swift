@@ -1,10 +1,6 @@
 import SpriteKit
 
-extension Belt {
-    var color: UIColor { UIColor(named: "Belt\(displayName)") ?? .magenta }
-}
-
-/// A student seen from above. The body is a belt-colored rectangle until sprites exist.
+/// A student seen from above, in a white gi with a belt-colored stripe.
 ///
 /// Each kind of movement has its own layer, so they can overlap without fighting over one
 /// position: `position` is the formation spot, or the sideline while sitting out, `drift` is
@@ -16,16 +12,18 @@ final class StudentNode: SKNode {
     /// Techniques carried out below this quality visibly wobble. Untested starting value.
     private static let steadyQuality = 0.35
 
+    /// Shows against both a white gi and the dark mat a poom's upper half would vanish into.
+    private static let outlineColor = UIColor(white: 0.5, alpha: 1)
+
     private let drift = SKNode()
     private let figure = SKNode()
     private let sprite = SKNode()
     private let gaze = SKNode()
 
-    private let outline = SKSpriteNode(color: .black, size: .zero)
-    private let body: SKSpriteNode
+    private let outline = SKSpriteNode(color: StudentNode.outlineColor, size: .zero)
+    private let body: BeltSpriteNode
     private let head: SKSpriteNode
     private let beltLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let beltDot: SKSpriteNode
     private let readyMark: SKSpriteNode
     private let moraleBar: SKSpriteNode
     private let countdown = CountdownNode()
@@ -49,9 +47,8 @@ final class StudentNode: SKNode {
         isLittleKid = student.archetype == .littleKid
         baseScale = isLittleKid ? 0.8 : 1
         driftOffset = CGVector(dx: Bool.random() ? 6 : -6, dy: Bool.random() ? 4 : -4)
-        body = SKSpriteNode(color: student.belt.color, size: size)
+        body = BeltSpriteNode(style: BeltStyle(student.belt), size: size)
         head = SKSpriteNode(color: UIColor(red: 0.25, green: 0.17, blue: 0.12, alpha: 1), size: CGSize(width: 8, height: 6))
-        beltDot = SKSpriteNode(color: student.belt.color, size: CGSize(width: 4, height: 4))
         readyMark = SKSpriteNode(color: .systemGreen, size: CGSize(width: 4, height: 4))
         moraleBar = SKSpriteNode(color: .white, size: CGSize(width: size.width, height: 2))
         super.init()
@@ -71,19 +68,12 @@ final class StudentNode: SKNode {
         showSelection(false)
 
         beltLabel.text = student.belt.letter
-        beltLabel.fontSize = 9
+        beltLabel.fontSize = 8
         beltLabel.verticalAlignmentMode = .center
-        beltLabel.position = CGPoint(x: 0, y: -4)
+        beltLabel.position = CGPoint(x: 0, y: -6)
         beltLabel.zPosition = 2
         beltLabel.fontColor = Self.labelColor(for: student.belt)
         sprite.addChild(beltLabel)
-
-        // Outlined so a red belt's dot shows against the mat.
-        let dotOutline = SKSpriteNode(color: .black, size: CGSize(width: 6, height: 6))
-        dotOutline.position = CGPoint(x: 0, y: size.height / 2 + 6)
-        sprite.addChild(dotOutline)
-        beltDot.zPosition = 1
-        dotOutline.addChild(beltDot)
 
         readyMark.position = CGPoint(x: size.width / 2 + 4, y: size.height / 2)
         readyMark.zPosition = 3
@@ -119,7 +109,7 @@ final class StudentNode: SKNode {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private static func labelColor(for belt: Belt) -> UIColor {
-        belt == .white || belt == .yellow ? .black : .white
+        belt == .poom ? .white : .black
     }
 
     /// `sideline` is where this student goes when told to sit out.
@@ -131,9 +121,20 @@ final class StudentNode: SKNode {
     }
 
     /// Walks to a new formation spot, or goes there once done sitting out.
-    func walkHome(to home: CGPoint) {
+    func walkHome(to home: CGPoint, sideline: CGPoint) {
         self.home = home
+        self.sideline = sideline
         if shownDiscipline != .sittingOut { walk(to: home) }
+    }
+
+    /// Comes in through a door and walks to the formation spot.
+    func enter(from door: CGPoint) {
+        position = door
+        walk(to: home)
+    }
+
+    func leave(through door: CGPoint) {
+        walk(to: door)
     }
 
     private func walk(to destination: CGPoint, after delay: TimeInterval = 0) {
@@ -147,8 +148,7 @@ final class StudentNode: SKNode {
     func update(with student: Student, isSelected: Bool) {
         if student.belt != shownBelt {
             shownBelt = student.belt
-            body.color = student.belt.color
-            beltDot.color = student.belt.color
+            body.style = BeltStyle(student.belt)
             beltLabel.text = student.belt.letter
             beltLabel.fontColor = Self.labelColor(for: student.belt)
         }
@@ -184,7 +184,7 @@ final class StudentNode: SKNode {
 
     private func showSelection(_ isSelected: Bool) {
         let border: CGFloat = isSelected ? 3 : 1
-        outline.color = isSelected ? .systemOrange : .black
+        outline.color = isSelected ? .systemOrange : Self.outlineColor
         outline.size = CGSize(width: Self.bodySize.width + border * 2, height: Self.bodySize.height + border * 2)
     }
 

@@ -7,7 +7,7 @@ final class MainMenuScene: SKScene {
     init(size: CGSize, onStart: @escaping () -> Void) {
         self.onStart = onStart
         super.init(size: size)
-        backgroundColor = UIColor(named: "FloorMat") ?? .darkGray
+        backgroundColor = UIColor(named: "FloorBlue") ?? .darkGray
         addChild(content)
     }
 

@@ -1,7 +1,8 @@
 import Foundation
 
 enum Belt: Int, CaseIterable, Codable, Comparable {
-    case white, yellow, green, blue, red
+    /// Poom is the junior black belt: a student rank, unlike the Kyosanim's black.
+    case white, yellow, green, blue, red, poom
 
     /// Best execution a student of this rank can reach, however well the class is run.
     var skillCap: Double {
@@ -10,7 +11,7 @@ enum Belt: Int, CaseIterable, Codable, Comparable {
         case .yellow: return 0.55
         case .green: return 0.70
         case .blue: return 0.85
-        case .red: return 1.00
+        case .red, .poom: return 1.00
         }
     }
 
@@ -21,6 +22,7 @@ enum Belt: Int, CaseIterable, Codable, Comparable {
         case .green: return "Green"
         case .blue: return "Blue"
         case .red: return "Red"
+        case .poom: return "Poom"
         }
     }
 

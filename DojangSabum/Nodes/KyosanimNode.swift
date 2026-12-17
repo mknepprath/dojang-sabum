@@ -43,13 +43,9 @@ final class KyosanimNode: SKNode {
 
         let outline = SKSpriteNode(color: .lightGray, size: CGSize(width: size.width + 2, height: size.height + 2))
         posture.addChild(outline)
-        let body = SKSpriteNode(color: UIColor(named: "BeltBlack") ?? .black, size: size)
+        let body = BeltSpriteNode(style: .black, size: size)
         body.zPosition = 1
         posture.addChild(body)
-        let belt = SKSpriteNode(color: .white, size: CGSize(width: size.width, height: 3))
-        belt.position = CGPoint(x: 0, y: -4)
-        belt.zPosition = 2
-        posture.addChild(belt)
         let head = SKSpriteNode(color: UIColor(red: 0.85, green: 0.68, blue: 0.52, alpha: 1), size: CGSize(width: 10, height: 8))
         head.position = CGPoint(x: 0, y: size.height / 2 - 6)
         head.zPosition = 3

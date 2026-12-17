@@ -10,7 +10,7 @@ final class ResultsScene: SKScene {
         self.report = report
         self.onDone = onDone
         super.init(size: size)
-        backgroundColor = UIColor(named: "FloorMat") ?? .darkGray
+        backgroundColor = UIColor(named: "FloorBlue") ?? .darkGray
         addChild(content)
     }
 
